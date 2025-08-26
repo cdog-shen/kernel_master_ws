@@ -1,4 +1,4 @@
-# 查询主题列表
+# 上传文件到COS
 # 参数列表
 # 1. ak: SecretID
 # 2. sk: SecretKEY
