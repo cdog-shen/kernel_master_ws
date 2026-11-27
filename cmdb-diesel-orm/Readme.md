@@ -1,48 +1,48 @@
-# cmdb-backend
+# cmdb-diesel-orm
 
-CMDB 服务负责管理所有配置信息，供其他逻辑使用。
+The CMDB service is responsible for managing all configuration information, which is utilized by other logic.
 
-## 依赖
+## Dependence
 
-- 标准依赖
+- std dependencies
     - once_cell = "1.20.2"
     - log = "0.4.22"
     - chrono = { version = "0.4.39", features = ["serde"] }
 
-- 基本 web 依赖
+- basic web dependencies
     - actix-web = "4.9.0"
     - actix-rt = "2.10.0"
     - actix-service = "2.0.2"
     - actix-cors = "0.7.0"
     - futures = "0.3.31"
 
-- 数据库依赖
+- DB dependencies
     - diesel_migrations = "2.2.0"
     - diesel = { version = "2.2.6", features = ["mysql", "r2d2", "chrono"] }
 
-- 序列化依赖
+- serializtion dependencies
     - serde = "1.0.216"
     - serde_derive = "1.0.216"
     - serde_json = "1.0.133"
     - uuid = { version = "1.11.0", features = ["v4"] }
 
-- RPC 依赖
+- RPC dependencies
     - ureq = { version = "2.12.1", features = ["charset", "json"] }
 
-- 共享库工具
+- share-lib utils
     - share-lib = { path = "../share-lib" }
 
-## 数据库结构
+## DB structure
 
-## 部署
+## Deployment
 
-- 依赖服务
+- dependence service
 
     - MySQL >= 8.0
 
-### 配置文件
+### Config file
 
-配置文件的名称是 `cmdb_server.cfg`。
+The name of the configuration file is `cmdb_server.cfg`.
 
 ```toml
 [server_config]

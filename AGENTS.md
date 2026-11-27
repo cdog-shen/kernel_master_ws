@@ -21,7 +21,8 @@ web 错误响应映射、统一鉴权中间件）。
 |---|---|---|---|
 | `share-lib` | 公共库：cfg_reader / data_structure / logger / err_mapping | — | 库 crate，无二进制 |
 | `watchman-backend` | IAM、鉴权、子系统调度 | 8000 | 骨架最完整的参考实现 |
-| `cmdb-backend` | 配置管理数据库（CMDB） | 9001 | model 按子系统分目录；有 `full-schema` feature |
+| `cmdb-diesel-orm` | Diesel ORM 版配置管理数据库（CMDB） | 9001 | model 按子系统分目录；有 `full-schema` feature |
+| `cmdb-sqlx-dyn` | SQLx 动态 CMDB 实验路线 | 9006 | 当前为初始化骨架；路由 → api → service → model，SQLx 查询仅在 model |
 | `cloud-api` | 云资产权限管理与调用 | 9002 | |
 | `jc-commander` | Job-Center 调度端 | 9003 | RabbitMQ(lapin) + tokio |
 | `jc-worker` | Job-Center 执行端 | — | 纯 MQ 消费者，无 actix/diesel |
@@ -61,13 +62,14 @@ docker-compose --profile run up -d     # 启动全部服务（先备好 MQ 与 D
 任何环境都无需安装 OpenSSL 开发包即可编译；代价是 PG 连接不支持 TLS（`sslmode=require`
 不可用），如需加密连接请改回 `bundled` 并配置 OpenSSL/vcpkg。
 
-各子系统 crate（cmdb-backend / cloud-api / jc-commander / yell / file-agent）另有
+各子系统 crate（cmdb-diesel-orm / cmdb-sqlx-dyn / cloud-api / jc-commander / yell / file-agent）另有
 `individual` feature（`xxx = ["share-lib/individual"]`），开启后编译为脱离 watchman 的
 独立运行模式：鉴权中间件编译期裁剪为仅 uuid 比对分支，refresh_master 路由一并裁掉。
 workspace 级无该 feature，验证时需逐 crate 指定：
 
 ```sh
-cargo check -p cmdb-backend --features individual
+cargo check -p cmdb-diesel-orm --features individual
+cargo check -p cmdb-sqlx-dyn --features individual
 ```
 
 ## 开发铁律
@@ -83,11 +85,13 @@ cargo check -p cmdb-backend --features individual
 3. **新增 crate 必须完成全部登记**：根 `Cargo.toml` members、依赖走 workspace 继承、
    `build/*.sh` 的 DIRS/BINS、`docker-compose.yaml`（历史教训：yell 曾长期漏登记）。
 4. **配置走 `GLOBAL_CONFIG` 模式**：`config/server.rs` + once_cell 全局单例 +
-   `*.template.toml` 模板；`/api/reload` 热重载目前仅 watchman-backend 注册，其余 crate 按需接入。
+   `*.template.toml` 模板；`/api/reload` 热重载目前由 watchman-backend 与
+   cmdb-sqlx-dyn 注册，其余 crate 按需接入。
 5. **依赖版本只在根 `Cargo.toml` 改**，成员 crate 不得写版本号。
 6. **提交前跑 `build/fmt_all_ws.sh -- --check` 和 `build/clippy_all_ws.sh`**。
-7. 数据库迁移用 diesel CLI 手工执行（`migrations/` 目录），每个迁移必须有
-   `up.sql` 和 `down.sql`。
+7. Diesel crate 的数据库迁移用 diesel CLI 手工执行（`migrations/` 目录），每个迁移必须有
+   `up.sql` 和 `down.sql`；cmdb-sqlx-dyn 当前不创建迁移，后续固定迁移与动态 migration
+   另行区分管理，服务启动时同样不得自动执行。
 8. 本期规约：暂不补单测、暂不新增业务代码；格式化已完成一次性格式化（`cargo fmt --all`）。
 
 ## 文档索引（doc/）

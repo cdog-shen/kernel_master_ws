@@ -3,7 +3,7 @@
 ## 目的
 
 统一 kernel_master_ws 仓库内所有注释（行注释、块注释、doc comment）的语言、写法与取舍标准。
-注释的目标是降低读者理解代码意图的成本，而不是复述代码本身。本规范适用于全部 8 个 crate 的
+注释的目标是降低读者理解代码意图的成本，而不是复述代码本身。本规范适用于全部 9 个 crate 的
 新代码；存量注释的处理方式见各规则说明与文末"现状与例外"。
 
 ## 1. 注释语言：新代码统一简体中文
@@ -150,7 +150,7 @@ git 历史，git 历史即档案。调试用的 `log_debug!` 要么删除，要�
 
 ## 现状与例外
 
-- **注释语言中英混用**。老 crate（watchman-backend、cmdb-backend、cloud-api、file-agent、
+- **注释语言中英混用**。老 crate（watchman-backend、cmdb-diesel-orm、cloud-api、file-agent、
   share-lib）以英文注释为主；yell 与 jc-commander 的新代码（如 `jc-commander/src/util/scheduler.rs`）
   为中文；`watchman-backend/src/middleware/auth_middleware.rs` 单文件内即中英并存（老
   `Authentication` 段英文、新 `JwtAuth`/`PermissionCheck` 段中文）。按本规范第 1 条渐进收敛，

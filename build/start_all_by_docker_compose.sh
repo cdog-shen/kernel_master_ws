@@ -1,6 +1,6 @@
 #!/bin/sh
 
-DIRS="cloud-api cmdb-backend jc-commander jc-worker watchman-backend file-agent"
+DIRS="cloud-api cmdb-diesel-orm cmdb-sqlx-dyn jc-commander jc-worker watchman-backend file-agent"
 
 mkdir -p ./target/log
 
@@ -13,7 +13,8 @@ for dir in $DIRS; do
 done
 
 cp -f ./cloud-api/cloud_api.template.toml ./target/cloud_api.toml
-cp -f ./cmdb-backend/cmdb.template.toml ./target/cmdb.toml
+cp -f ./cmdb-diesel-orm/cmdb.template.toml ./target/cmdb.toml
+cp -f ./cmdb-sqlx-dyn/cmdb_sqlx_dyn.template.toml ./target/cmdb_sqlx_dyn.toml
 cp -f ./jc-commander/job_center_commander.template.toml ./target/job_center_commander.toml
 cp -f ./jc-worker/job_center_worker.template.toml ./target/job_center_worker.toml
 cp -f ./watchman-backend/watchman.template.toml ./target/watchman.toml

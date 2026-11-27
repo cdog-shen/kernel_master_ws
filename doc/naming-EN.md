@@ -4,28 +4,32 @@
 
 Unify naming across the entire kernel master repository so that crates, files,
 structs, database objects, and config keys stay consistent and predictable across
-all 8 member crates. Naming consistency directly reduces the cost of reading and
+all 9 member crates. Naming consistency directly reduces the cost of reading and
 generating code across crates, and is a prerequisite for AI coding assistants to
 produce correct code. This document separates "rules that must be followed" from
 "exceptions in the current codebase"; all new code must follow the rules.
 
 ## Crate Naming
 
-Crates must use kebab-case. Names fall into two categories:
+Crates must use kebab-case. Names fall into three categories:
 
-- Backend services end with `-backend`: `watchman-backend`, `cmdb-backend`.
+- Backend services normally end with `-backend`: `watchman-backend`.
 - Utility libraries and subsystems use short names: `share-lib`, `yell`,
   `file-agent`, `jc-commander`, `jc-worker`.
+- Technology-comparison crates use suffixes that identify their implementation
+  route. The registered examples are `cmdb-diesel-orm` and `cmdb-sqlx-dyn`;
+  they are exceptions to the `-backend` rule, and new exceptions require review.
 
 New crates must not use underscores, uppercase, or camelCase, and must be
-registered in the root `Cargo.toml` `members` list (see root `Cargo.toml:2-11`).
+registered in the root `Cargo.toml` `members` list (see root `Cargo.toml:2-13`).
 
 ✅
 
 ```toml
 members = [
     "cloud-api",
-    "cmdb-backend",
+    "cmdb-diesel-orm",
+    "cmdb-sqlx-dyn",
     "file-agent",
     "jc-commander",
     "jc-worker",
@@ -43,10 +47,10 @@ Rust source file names always use snake_case. Use suffixes by responsibility:
 
 - HTTP handler files must end with `_manage.rs`, e.g.
   `watchman-backend/src/api/account_manage.rs`,
-  `cmdb-backend/src/api/table_manage.rs`, `file-agent/src/api/dir_manage.rs`.
+  `cmdb-diesel-orm/src/api/table_manage.rs`, `file-agent/src/api/dir_manage.rs`.
 - Service files must end with `_service.rs`, e.g.
   `watchman-backend/src/service/account_service.rs`,
-  `cmdb-backend/src/service/km/job_log_service.rs`.
+  `cmdb-diesel-orm/src/service/km/job_log_service.rs`.
 - The health-check endpoint is fixed as `hey_hi_hello.rs` (see
   `watchman-backend/src/api/hey_hi_hello.rs`); every service must reuse this
   file name.
@@ -152,7 +156,7 @@ Follow official Rust conventions, uniformly across the workspace:
 - Types, structs, enums, traits: CamelCase, e.g. `UserModel`, `MailManErr`.
 - Constants and statics: SCREAMING_SNAKE_CASE, e.g. `BAD_REQUEST_CODE`.
 - Cargo feature names: kebab-case, e.g. `full-schema` in
-  `cmdb-backend/Cargo.toml`, `web` in `share-lib/Cargo.toml`.
+  `cmdb-diesel-orm/Cargo.toml`, `web` in `share-lib/Cargo.toml`.
 
 ## Spelling Quality
 
@@ -175,7 +179,7 @@ new code must not imitate them.
   have since been fixed; neither exists in the current codebase. They are
   recorded here as counterexamples.
 - Only `watchman-backend` tables fully follow the `_table` suffix rule;
-  `cmdb-backend` tables such as `cloud_account` and `job_log`, and `yell`
+  `cmdb-diesel-orm` tables such as `cloud_account` and `job_log`, and `yell`
   tables such as `notification_records`, do not carry the suffix — an early
   historical artifact. Renaming would break the existing database and migration
   scripts, so they are left as-is for this phase; **new tables must carry the

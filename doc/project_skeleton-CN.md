@@ -14,15 +14,15 @@ src/
 ├── config/              # 配置层：mod.rs / app.rs / server.rs
 ├── api/                 # HTTP handler 层
 ├── service/             # 业务逻辑层
-├── model/               # diesel 数据层（含 schema.rs）
+├── model/               # 数据访问层（Diesel 含 schema.rs；SQLx 无 schema.rs）
 └── middleware/          # auth_middleware.rs（仅 watchman-backend；子系统统一用 share-lib 鉴权中间件，无本地文件）
 ```
 
-各层调用方向必须是单向的：`api` → `service` → `model`。禁止 handler 直接访问 diesel，禁止 model 反向依赖 api/service。
+各层调用方向必须是单向的：`api` → `service` → `model`。禁止 handler 直接访问 Diesel 或 SQLx，禁止 model 反向依赖 api/service。
 
 ### main.rs 启动链
 
-`main()` 的启动顺序是固定的，必须依次执行：加载配置 → `init_logger` → 建 r2d2 连接池 → 启动 `HttpServer`。参考 `watchman-backend/src/main.rs`：
+`main()` 的启动顺序是固定的，必须依次执行：加载配置 → `init_logger` → 建数据库连接池（Diesel r2d2 或 SQLx PgPool）→ 启动 `HttpServer`。参考 `watchman-backend/src/main.rs`：
 
 ```rust
 // reload config
@@ -80,21 +80,21 @@ pub static GLOBAL_CONFIG: Lazy<RwLock<AllConfigs>> = Lazy::new(|| RwLock::new(Al
 
 与 api 一一对应（`account_manage.rs` → `account_service.rs`）。函数返回 `Result<MailManOk<...>, MailManErr<...>>`，由 handler 侧转成 HTTP 响应。参考 `watchman-backend/src/service/account_service.rs` 的 `login()`。
 
-**透传型编排层也是合法形态。** 编排层不必总包含多步编排：当某个 service 只做一次 model 调用、随后把 model 错误码翻译成 `MailManErr` 并包装统一返回时（如 `cmdb-backend` 按子系统组织的 18 个同构透传 service），它同样履行了编排层的核心职责——model 错误码 → MailMan 体系的翻译与统一返回包装，并为未来真正的编排逻辑预留挂点。此类透传 service 应保留，不得因"看起来空心"而被删除或内联回 handler。
+**透传型编排层也是合法形态。** 编排层不必总包含多步编排：当某个 service 只做一次 model 调用、随后把 model 错误码翻译成 `MailManErr` 并包装统一返回时（如 `cmdb-diesel-orm` 按子系统组织的 18 个同构透传 service），它同样履行了编排层的核心职责——model 错误码 → MailMan 体系的翻译与统一返回包装，并为未来真正的编排逻辑预留挂点。此类透传 service 应保留，不得因"看起来空心"而被删除或内联回 handler。
 
-### model/ diesel 数据层
+### model/ 数据访问层
 
-每张表对应一个文件，内部固定三个结构体 + 查询/更新 `impl` 块，参考 `watchman-backend/src/model/user.rs`：
+Diesel crate 中每张表对应一个文件，内部固定三个结构体 + 查询/更新 `impl` 块，参考 `watchman-backend/src/model/user.rs`：
 
 - `XxxModel`：`Queryable, Selectable, Insertable`，字段与表列一一对应；
 - `XxxInputStream`：全 `Option` 字段，附加 `AsChangeset`，承接请求输入与更新；
 - `XxxOutputStream`：全 `Option` 字段，只含可对外输出的列（剔除 `passwd` 等敏感字段）。
 
-表定义集中在 `model/schema.rs`（diesel CLI 生成），禁止手写。
+Diesel 表定义集中在 `model/schema.rs`（diesel CLI 生成），禁止手写。SQLx crate 不生成该文件，SQL 与查询执行同样只能位于 `model/`；service 可以传递连接池并负责 MailMan 错误翻译，但不得直接写 SQL。
 
 ### 数据库迁移（决策）
 
-迁移文件放在各 crate 的 `migrations/` 目录，每个迁移必须同时提供 `up.sql` 与 `down.sql`。**迁移一律使用 diesel CLI 手工执行**（`diesel migration run`），服务启动时不自动执行迁移。理由：多个服务共享同一个 PostgreSQL 实例（CMDB 还托管其他子系统的表），运行时自动迁移存在并发与权限风险。`diesel_migrations` 依赖虽已声明但当前未使用，仍予保留——作为将来 embed 迁移的预备，且移除它不改变任何行为。
+迁移文件放在各 crate 的 `migrations/` 目录，每个迁移必须同时提供 `up.sql` 与 `down.sql`。Diesel crate 的固定迁移一律使用 diesel CLI 手工执行（`diesel migration run`）；SQLx crate 的固定迁移使用其对应工具链手工执行，用户动态模型的 migration 必须独立设计与记录，不能与固定迁移混放。服务启动时均不自动执行迁移，避免并发与权限风险。`diesel_migrations` 依赖虽已声明但当前未使用，仍予保留——作为将来 embed 迁移的预备，且移除它不改变任何行为。
 
 ### 清洗层的职责划分
 
@@ -178,7 +178,8 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 - **jc-worker**：纯 MQ 消费者，无 `api/`、`middleware/`、`model/`。配置层为 `config/worker.rs`（`jc-worker/src/config/worker.rs`），启动链改为 `#[tokio::main]` + 调用 `infra/mq_consumer.rs` 的消费循环（`jc-worker/src/main.rs`）；业务编排在 `service/task.rs`，crate 私有原子操作收敛在 `infra/`（MQ 消费循环 `mq_consumer.rs`、日志回报 HTTP 外呼 `log_update.rs`）。
 - **file-agent**：无数据库，`main.rs` 中 `mod model;` 整体注释掉，无 r2d2 池；multipart 上传逻辑在 `service/file_manage.rs`，文件系统原语收敛在 `infra/file_op.rs`。
 - **yell**：业务层为单数目录 `service/`（原复数 `services/` 已消除），只承载编排逻辑；`service/channel.rs` 定义所有渠道必须实现的 `Channel` trait（`channel_type` / `preflight` / `render` / `send`）与统一发送骨架 `deliver_template`（含 `create_record` / `update_record` / `resolve_config`），`service/notification_router.rs` 的 `NotificationRouter` 统一注册与分发渠道。渠道外呼实现（原子操作）已迁入 `infra/`，按渠道分目录（`bark/`、`gotify/`、`mail/`、`teams/`、`teams_hook/`、`webhook/`），只保留"校验/外呼"职责。
-- **cmdb-backend**：`model/` 与 `service/` 先按子系统（`km/`、`cloudserver/`、`yell/` 等）再分一层目录，如 `cmdb-backend/src/model/km/cloud_account.rs`。
+- **cmdb-diesel-orm**：`model/` 与 `service/` 先按子系统（`km/`、`cloudserver/`、`yell/` 等）再分一层目录，如 `cmdb-diesel-orm/src/model/km/cloud_account.rs`。
+- **cmdb-sqlx-dyn**：使用 SQLx `PgPool`，无 Diesel `schema.rs`；`main.rs` 只负责启动与连接池注入，路由集中在 `config/app.rs`，API 只处理 HTTP，service 负责编排与 MailMan 错误翻译，SQLx 查询只在 `model/`。当前以 `health_service` → `model/health.rs` 的 `SELECT 1` 作为最小分层纵向切片。
 - **jc-commander**：额外有 `util/scheduler.rs`（调度器），属 crate 私有组件，不算骨架变体。
 
 ## 新 crate 接入清单
@@ -188,7 +189,7 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 - [ ] 根 `Cargo.toml` 的 `members` 加入新 crate；
 - [ ] 新 crate 的 `Cargo.toml` 依赖全部用 `xxx.workspace = true` 继承，禁止写版本号（参考 `watchman-backend/Cargo.toml`）；
 - [ ] `build/build_all_ws.sh`、`build/check_all_ws.sh`、`build/clippy_all_ws.sh` 等脚本的 `DIRS`/`BINS` 加入新 crate；
-- [ ] `docker-compose.yaml` 注册服务、分配端口（现有段位：8000 watchman，9001–9005 依次 cmdb / cloud-api / jc-commander / file-agent / yell）并配 healthcheck；
+- [ ] `docker-compose.yaml` 注册服务、分配端口（现有段位：8000 watchman，9001–9006 依次 cmdb-diesel-orm / cloud-api / jc-commander / file-agent / yell / cmdb-sqlx-dyn）并配 healthcheck；
 - [ ] 提供 `<name>.template.toml` 配置模板；
 - [ ] 提供 `README.md` 与 `Readme_ZH-CN.md` 双语说明；
 - [ ] 按本文第二节复制五层骨架（无数据库/无 HTTP 的按第四节变体裁剪），并实现 `/api/hey` 与 `/api/reload` 固定件。

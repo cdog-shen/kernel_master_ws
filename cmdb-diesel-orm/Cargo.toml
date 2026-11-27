@@ -1,0 +1,34 @@
+[package]
+name = "cmdb-diesel-orm"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+
+[features]
+default = []
+full-schema = []
+# 独立运行模式：编译为无需 watchman 的独立子系统（鉴权中间件仅保留 uuid 比对分支）
+individual = ["share-lib/individual"]
+
+[dependencies]
+# std dependencies
+once_cell.workspace = true
+log.workspace = true
+chrono.workspace = true
+# basic web dependencies
+actix-web.workspace = true
+actix-rt.workspace = true
+actix-service.workspace = true
+actix-cors.workspace = true
+futures.workspace = true
+# DB dependencies
+diesel_migrations.workspace = true
+diesel.workspace = true
+pq-sys.workspace = true
+# serialization dependencies
+serde.workspace = true
+serde_derive.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+# share-lib utils
+share-lib = { workspace = true, features = ["web", "http"] }

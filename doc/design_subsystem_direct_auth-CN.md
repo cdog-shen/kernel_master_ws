@@ -147,8 +147,10 @@ http_client 全局超时连接 3s/整体 5s，超时按 503 处理。
 每个子系统 crate 增加 feature `individual`（默认关闭）：
 
 ```sh
-cargo build -p cmdb-backend                    # 默认：回源鉴权，依赖 watchman
-cargo build -p cmdb-backend --features individual   # 独立模式：无需 watchman
+cargo build -p cmdb-diesel-orm                         # Diesel 默认：回源鉴权，依赖 watchman
+cargo build -p cmdb-diesel-orm --features individual   # Diesel 独立模式：无需 watchman
+cargo build -p cmdb-sqlx-dyn                           # SQLx 默认：回源鉴权，依赖 watchman
+cargo build -p cmdb-sqlx-dyn --features individual     # SQLx 独立模式：无需 watchman
 ```
 
 语义：

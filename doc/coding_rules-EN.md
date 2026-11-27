@@ -4,7 +4,7 @@
 
 This document defines the coding rules for the kernel_master_ws repository,
 for both project developers and AI coding assistants.
-Its goal is to keep the 8 crates consistent in formatting, dependency management,
+Its goal is to keep the 9 crates consistent in formatting, dependency management,
 and error handling, reducing review and maintenance cost.
 Rule levels: "must / must not" are hard constraints; "recommended / may" are advisory.
 

@@ -32,7 +32,9 @@
 
 ### CMDB: 所有实例的配置管理数据库
 
-🗂️ [CMDB 说明文件](./cmdb-backend/Readme_ZH-CN.md)
+🗂️ [CMDB Diesel ORM 说明文件](./cmdb-diesel-orm/Readme_ZH-CN.md)
+
+- [CMDB SQLx 动态实验路线](./cmdb-sqlx-dyn/Readme_ZH-CN.md)
 
 ### Cloud-API: 用于云资产权限管理和调用的统一接口子系统
 

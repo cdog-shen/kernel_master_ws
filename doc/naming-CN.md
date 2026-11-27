@@ -3,26 +3,29 @@
 ## 目的
 
 统一 kernel master 全仓库的命名口径，使 crate、文件、结构体、数据库对象与配置键在
-8 个成员 crate 之间保持一致、可预测。命名一致性直接降低跨 crate 阅读与代码生成的
+9 个成员 crate 之间保持一致、可预测。命名一致性直接降低跨 crate 阅读与代码生成的
 成本，也是 AI 编码助手产出正确代码的前提。本文档区分"必须遵守的规则"与"现状
 例外"，新增代码一律按规则执行。
 
 ## crate 命名
 
-必须使用 kebab-case。命名分两类：
+必须使用 kebab-case。命名分三类：
 
-- 后端服务以 `-backend` 结尾：`watchman-backend`、`cmdb-backend`。
+- 后端服务通常以 `-backend` 结尾：`watchman-backend`。
 - 工具库与子系统用短名：`share-lib`、`yell`、`file-agent`、`jc-commander`、`jc-worker`。
+- 技术路线对比 crate 使用能明确区分实现路线的后缀；当前登记为
+  `cmdb-diesel-orm` 与 `cmdb-sqlx-dyn`，属于 `-backend` 规则的命名例外，新增例外须单独评审。
 
 新增 crate 禁止出现下划线、大写或驼峰命名，并须同步登记根 `Cargo.toml` 的
-`members`（见根 `Cargo.toml:2-11`）。
+`members`（见根 `Cargo.toml:2-13`）。
 
 ✅
 
 ```toml
 members = [
     "cloud-api",
-    "cmdb-backend",
+    "cmdb-diesel-orm",
+    "cmdb-sqlx-dyn",
     "file-agent",
     "jc-commander",
     "jc-worker",
@@ -39,11 +42,11 @@ members = [
 Rust 源文件名一律 snake_case。按职责使用后缀：
 
 - HTTP handler 文件必须以 `_manage.rs` 结尾，如
-  `watchman-backend/src/api/account_manage.rs`、`cmdb-backend/src/api/table_manage.rs`、
+  `watchman-backend/src/api/account_manage.rs`、`cmdb-diesel-orm/src/api/table_manage.rs`、
   `file-agent/src/api/dir_manage.rs`。
 - service 文件必须以 `_service.rs` 结尾，如
   `watchman-backend/src/service/account_service.rs`、
-  `cmdb-backend/src/service/km/job_log_service.rs`。
+  `cmdb-diesel-orm/src/service/km/job_log_service.rs`。
 - 健康检查端点固定为 `hey_hi_hello.rs`（见
   `watchman-backend/src/api/hey_hi_hello.rs`），各服务必须复用此文件名。
 - 系统管理端点（如 `/api/reload`）固定为 `system_manage.rs`（见
@@ -140,7 +143,7 @@ listen_port = 8000
   不用于模块名）。
 - 类型、结构体、枚举、trait：CamelCase，如 `UserModel`、`MailManErr`。
 - 常量与静态量：SCREAMING_SNAKE_CASE，如 `BAD_REQUEST_CODE`。
-- Cargo feature 名：kebab-case，如 `cmdb-backend/Cargo.toml` 的
+- Cargo feature 名：kebab-case，如 `cmdb-diesel-orm/Cargo.toml` 的
   `full-schema`、`share-lib/Cargo.toml` 的 `web`。
 
 ## 拼写质量
@@ -158,7 +161,7 @@ listen_port = 8000
   新增不效仿"处理。
 - 历史上还出现过 `serializtion`、`oulook` 等拼写错误，均已修正；仓库现有代码中
   已不存在这两处错误，作为反面案例记录。
-- 表名 `_table` 后缀目前只有 `watchman-backend` 的表完全遵守；`cmdb-backend` 的
+- 表名 `_table` 后缀目前只有 `watchman-backend` 的表完全遵守；`cmdb-diesel-orm` 的
   `cloud_account`、`job_log` 等表与 `yell` 的 `notification_records` 等表未带后缀，
   属于早期历史遗留。改名会破坏既有数据库与迁移脚本，本期不动；**新增表必须带
   `_table` 后缀**。

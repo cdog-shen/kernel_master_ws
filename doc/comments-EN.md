@@ -5,7 +5,7 @@
 This document standardizes the language, style, and inclusion criteria for all comments
 (line comments, block comments, and doc comments) across the kernel_master_ws workspace.
 The goal of a comment is to lower the cost of understanding code intent, not to restate
-the code itself. These rules apply to new code in all 8 crates; handling of existing
+the code itself. These rules apply to new code in all 9 crates; handling of existing
 comments is described per rule and in "Current State and Exceptions" at the end.
 
 ## 1. Comment Language: Simplified Chinese for New Code
@@ -169,7 +169,7 @@ imitate):
 
 ## Current State and Exceptions
 
-- **Comments mix Chinese and English.** Older crates (watchman-backend, cmdb-backend,
+- **Comments mix Chinese and English.** Older crates (watchman-backend, cmdb-diesel-orm,
   cloud-api, file-agent, share-lib) use mostly English comments; new code in yell and
   jc-commander (e.g. `jc-commander/src/util/scheduler.rs`) uses Chinese;
   `watchman-backend/src/middleware/auth_middleware.rs` mixes both within one file (the

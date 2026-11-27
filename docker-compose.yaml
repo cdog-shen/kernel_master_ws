@@ -59,16 +59,30 @@ services:
       timeout: 3s
       retries: 10
 
-  cmdb-backend:
+  cmdb-diesel-orm:
     <<: *common
-    container_name: cmdb-backend
+    container_name: cmdb-diesel-orm
     depends_on:
       watchman-backend:
         condition: service_healthy
     command: |
-      sh -c './cmdb-backend'
+      sh -c './cmdb-diesel-orm'
     healthcheck:
       test: ["CMD", "sh", "-c", "netstat -tupln | grep ':9001 '"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  cmdb-sqlx-dyn:
+    <<: *common
+    container_name: cmdb-sqlx-dyn
+    depends_on:
+      watchman-backend:
+        condition: service_healthy
+    command: |
+      sh -c './cmdb-sqlx-dyn'
+    healthcheck:
+      test: ["CMD", "sh", "-c", "netstat -tupln | grep ':9006 '"]
       interval: 5s
       timeout: 3s
       retries: 10

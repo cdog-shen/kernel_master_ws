@@ -1,6 +1,6 @@
 #!/bin/sh
 
-DIRS="cloud-api cmdb-backend file-agent jc-commander jc-worker watchman-backend yell"
+DIRS="cloud-api cmdb-diesel-orm cmdb-sqlx-dyn file-agent jc-commander jc-worker watchman-backend yell"
 
 for sys in $DIRS; do
     if [ ! -f "$sys" ]; then

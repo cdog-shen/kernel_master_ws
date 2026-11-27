@@ -15,7 +15,7 @@
 | crate | 结论 | 一句话概括 |
 |---|---|---|
 | watchman-backend | 基本满足 | 三层主链路清晰，HTTP 外呼内联在编排层是主要缺口 |
-| cmdb-backend | 基本满足 | 分层最严格，但编排层退化为纯透传（坍缩为两层半） |
+| cmdb-diesel-orm | 基本满足 | 分层最严格，但编排层退化为纯透传（坍缩为两层半） |
 | cloud-api | 部分满足 | account_db 链路达标，script 链路编排层混入进程派生 |
 | jc-commander | 不满足 | 核心流程的编排+原子操作上溢到 handler，MQ 投递无收敛 |
 | jc-worker | 不满足 | 层次坍缩：清洗/编排/进程执行挤在一个函数里 |
@@ -47,7 +47,7 @@ handler 用 `from_map()` 清洗、service 只做编排与错误码映射、DB �
 **独有特点：** InputStream/OutputStream/Model 三结构体模式；清洗函数 `from_map` 物理位置在
 model 文件里但被 api 层调用；token 先 update 失败回退 insert 的 fallback 编排。
 
-### 2. cmdb-backend —— 基本满足（但编排层空心化）
+### 2. cmdb-diesel-orm —— 基本满足（但编排层空心化）
 
 全仓库分层最严格的 crate：18 个 service 文件 152 个函数全部同构为
 "一次 model 调用 + MailMan 包装"，service 内零 diesel/IO/HTTP，无 service 互调。

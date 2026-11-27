@@ -75,7 +75,7 @@
   并评估中间件内嵌编排（:487-506）与 `get_me` 查询序列的去重
 - [x] 删除 `subsys_service.rs:38-80` 注释掉的死代码
 
-### cmdb-backend
+### cmdb-diesel-orm
 
 - [x] handler 裸 `unwrap` 取 `data.get("table")` 改为 400 错误返回
   （table_manage.rs:19,161,489,824）

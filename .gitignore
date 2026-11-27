@@ -26,6 +26,7 @@ jc-commander/.cargo/config.toml
 # config files
 **/watchman.toml
 **/cmdb.toml
+**/cmdb_sqlx_dyn.toml
 **/cloud_api.toml
 **/job_center_commander.toml
 **/job_center_worker.toml

@@ -33,7 +33,9 @@ Current path: call a subsystem directly with the user JWT; the subsystem verifie
 
 ### CMDB: Configuration Management Database for all instance
 
-🗂️ [CMDB readme file](./cmdb-backend/Readme.md)
+🗂️ [CMDB Diesel ORM readme file](./cmdb-diesel-orm/Readme.md)
+
+- [CMDB SQLx dynamic experimental crate](./cmdb-sqlx-dyn/README.md)
 
 ### Cloud-API: A unified interface subsystem for cloud asset rights management and invocation
 

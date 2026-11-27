@@ -3,7 +3,8 @@ resolver = "3"
 members = [
     "share-lib",
     "watchman-backend",
-    "cmdb-backend",
+    "cmdb-diesel-orm",
+    "cmdb-sqlx-dyn",
     "cloud-api",
     "file-agent",
     "jc-commander",
@@ -43,6 +44,13 @@ diesel = { version = "2.3.12", features = [
     "uuid",
 ] }
 pq-sys = { version = "0.7.5", features = ["bundled_without_openssl"] }
+sqlx = { version = "0.8.6", default-features = false, features = [
+    "runtime-tokio",
+    "postgres",
+    "chrono",
+    "json",
+    "uuid",
+] }
 # serialization dependencies
 serde = "1.0.229"
 serde_derive = "1.0.229"
