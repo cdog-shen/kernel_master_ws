@@ -1,7 +1,36 @@
-# Watchman-backend
+# Watchman
 
 Watchman is the IAM (Identity & Access Management) and orchestration service for the entire Kernel Master project.  
 It should be the **first** service to start among all Kernel Master components.
+
+## Authentication Model
+
+- `user_table.auth_source` is either `db` or `ldap`; existing users default to `db`.
+- Login remains `POST /api/auth/login` with only `username` and `passwd`. The local user record selects the authentication source, with no DB/LDAP fallback.
+- LDAP users must be created, enabled, and assigned to local groups in advance. LDAP only verifies passwords; local `uid`, JWT, groups, and RBAC remain authoritative. LDAP profiles and groups are not synchronized automatically.
+- LDAP authentication searches for exactly one user DN through a service account (or anonymous bind), then binds that DN with the user's password. Use `user_filter = "(uid={username})"` for OpenLDAP or `"(sAMAccountName={username})"` for Active Directory.
+- An LDAP user's local `passwd` is an empty string; LDAP passwords are never stored. Omit `passwd` or send an empty string when creating the user. Switching back to `db` requires a new non-empty password.
+
+Example request to create and enable an LDAP-backed local user:
+
+```json
+{
+  "username": "ldapuser",
+  "auth_source": "ldap",
+  "full_name": "LDAP User",
+  "contact": {},
+  "is_enable": true
+}
+```
+
+Invalid credentials and unknown/disabled users return 401. Missing LDAP configuration, connection failures, and timeouts return 503; LDAP outages do not prevent DB users from logging in.
+
+Run database migrations explicitly with Diesel CLI. The service never runs them at startup:
+
+```sh
+DATABASE_URL="postgres://postgres:password@localhost:5432/watch_man" \
+  diesel migration run --migration-dir watchman/migrations
+```
 
 ## Code Conventions
 
@@ -105,10 +134,10 @@ All endpoints are prefixed with `/api`.
 
 - **users**
 
-    |  id   | username | password | enabled | display_name |       contact_info        |       created_at        |       last_login        |
-    | :---: | :------: | :------: | :-----: | :----------: | :-----------------------: | :---------------------: | :---------------------: |
-    | uint  | varchar  | varchar  | tinyint |   varchar    |           JSON            |        datetime         |        datetime         |
-    |   0   | testuser | 00000000 |    1    |     test     | {"email":"test@test.com"} | 2024-10-25 00:00:00.000 | 2024-11-11 09:15:26.978 |
+    |  id   | username | password | enabled | display_name |       contact_info        |       created_at        |       last_login        | auth_source |
+    | :---: | :------: | :------: | :-----: | :----------: | :-----------------------: | :---------------------: | :---------------------: | :---------: |
+    | uint  | varchar  | varchar  | tinyint |   varchar    |           JSON            |        datetime         |        datetime         |  db / ldap  |
+    |   0   | testuser | 00000000 |    1    |     test     | {"email":"test@test.com"} | 2024-10-25 00:00:00.000 | 2024-11-11 09:15:26.978 |     db      |
 
 - **tokens**
 
@@ -163,6 +192,7 @@ All endpoints are prefixed with `/api`.
 - **Required Services**
 
     - PostgreSQL
+    - LDAP directory (optional; required only for users with `auth_source = "ldap"`)
 
 ### Configuration File
 
@@ -211,7 +241,21 @@ permit_bypass = [
 # Database
 [db_config]
 db_str = "postgres://postgres:password@localhost:5432/watch_man"
+
+# Optional; defaults to enabled = false when omitted
+[ldap_config]
+enabled = false
+url = "ldaps://ldap.example.com:636"
+starttls = false
+search_base_dn = "ou=people,dc=example,dc=com"
+user_filter = "(uid={username})"
+search_bind_dn = "cn=readonly,dc=example,dc=com"
+search_bind_password = ""
+connect_timeout_secs = 3
+operation_timeout_secs = 5
 ```
+
+Use `ldaps://`, or `ldap://` with `starttls = true`, in production and keep certificate verification enabled. Add private CAs to the runtime trust store. An empty `search_bind_dn` selects anonymous search. Plain `ldap://` is intended only for loopback testing.
 
 # Q & A
 

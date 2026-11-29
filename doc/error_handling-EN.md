@@ -58,7 +58,7 @@ shape at each layer.
 
 The model layer is HTTP-agnostic and expresses errors as an
 `(error code, error message)` tuple. Error codes are defined as constants at the
-top of the model file; see `watchman-backend/src/model/user.rs`:
+top of the model file; see `watchman/src/model/user.rs`:
 
 ```rust
 static UNKNOW_ERROR_CODE: u8 = 0;
@@ -77,7 +77,7 @@ means request-level error (`BAD_REQUEST_CODE`).
 
 The service layer translates the model layer's `(u8, String)` into a `MailManErr`
 carrying HTTP semantics, naming `key` after the `"Service: <api name> [- <step>]"`
-convention. See `watchman-backend/src/service/account_service.rs`:
+convention. See `watchman/src/service/account_service.rs`:
 
 ```rust
 match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap()) {
@@ -101,7 +101,7 @@ Rules:
 
 API handlers return `Result<HttpResponse, MailManErrResponser>`; service errors
 are converted via `mapping_from_mme`, and actix-web serializes the result into a
-JSON response automatically. See `watchman-backend/src/api/account_manage.rs`:
+JSON response automatically. See `watchman/src/api/account_manage.rs`:
 
 ```rust
 match account_service::login(user_info, &pool) {
@@ -182,13 +182,9 @@ code will be brought into line gradually:
   (`share-lib/src/data_structure.rs`). Follow the code behavior.
 - The model-layer constant `UNKNOW_ERROR_CODE` is a misspelling of "UNKNOWN";
   it is kept as-is for compatibility.
-- In `login` of `watchman-backend/src/service/account_service.rs`, there are
-  cases of "constructing and discarding a `MailManOk` purely for its logging side
-  effect" (updating last-login time and saving the token), which violates the
-  rule in the second section above and is a historical leftover.
 - The local `middleware/auth_middleware.rs` files of all subsystem crates have been
   deleted; the short-circuit error returns for auth failures (401/403/503) are now
   produced uniformly by share-lib `middleware/user_auth.rs` — the body is a serialized
   `MailManErr` JSON, and the code → HTTP status mapping lives inside the middleware
-  (it does not go through `MailManErrResponser`). Only watchman-backend keeps its
+  (it does not go through `MailManErrResponser`). Only watchman keeps its
   local `JwtAuth`/`PermissionCheck`.

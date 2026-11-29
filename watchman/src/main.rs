@@ -22,12 +22,18 @@ use config::server;
 // local modules
 mod api;
 mod config;
+mod infra;
 mod middleware;
 mod model;
 mod service;
 
 #[actix_rt::main]
 async fn main() -> std::io::Result<()> {
+    // workspace 聚合多个 TLS provider 时 rustls 无法自动选择，启动时固定使用 ring。
+    rustls::crypto::ring::default_provider()
+        .install_default()
+        .expect("Failed to install rustls ring crypto provider");
+
     // reload config
     match server::GLOBAL_CONFIG.write().unwrap().reload() {
         Ok(_) => {
@@ -37,9 +43,6 @@ async fn main() -> std::io::Result<()> {
             panic!("config load error! {e:?}");
         }
     }
-
-    // config out put
-    println!("config is {:#?}", &server::GLOBAL_CONFIG);
 
     // init logger
     logger::init_logger(

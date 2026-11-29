@@ -19,9 +19,9 @@
 
 📚 [share-lib 说明文件](./share-lib/Readme_ZH-CN.md)
 
-## watchman-backend : 所有子系统的 IAM 和调度服务
+## watchman : 所有子系统的 IAM 和调度服务
 
-🆔 [Watchman 说明文件](./watchman-backend/Readme_ZH-CN.md)
+🆔 [Watchman 说明文件](./watchman/Readme_ZH-CN.md)
 
 ## 子系统
 

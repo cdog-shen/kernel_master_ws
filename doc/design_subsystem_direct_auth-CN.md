@@ -187,7 +187,7 @@ cargo build -p cmdb-sqlx-dyn --features individual     # SQLx 独立模式：无
 
 - **verify 路由的精确挂法**：`/api/auth/verify` 注册为 `/api` scope **之前**的独立
   精确 resource（`web::resource("/api/auth/verify")`，见
-  `watchman-backend/src/config/app.rs:15`），而非挂在 scope 内。原因：actix 路由按注册
+  `watchman/src/config/app.rs:15`），而非挂在 scope 内。原因：actix 路由按注册
   顺序命中，`/api` scope 前缀命中后内部失配不会回退到同级条目；且该端点自带子系统
   uuid 调用方认证，不能经过 scope 上挂的 `JwtAuth`/`PermissionCheck`。
 - **auth_service 拆分粒度**：实际抽取为 `authenticate`（token 认证）/`authorize`

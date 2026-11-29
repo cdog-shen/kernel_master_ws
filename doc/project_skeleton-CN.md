@@ -2,11 +2,11 @@
 
 ## 目的
 
-本规范定义 kernel_master_ws 中各微服务 crate 的标准目录骨架与固定组件，保证新成员（人或 AI）在任意 crate 中都能快速定位代码。`watchman-backend` 是骨架最完整的参考实现，新 crate 必须以它为模板复制骨架。本文同时记录各 crate 的合法变体与当前现状同规约的差距。
+本规范定义 kernel_master_ws 中各微服务 crate 的标准目录骨架与固定组件，保证新成员（人或 AI）在任意 crate 中都能快速定位代码。`watchman` 是骨架最完整的参考实现，新 crate 必须以它为模板复制骨架。本文同时记录各 crate 的合法变体与当前现状同规约的差距。
 
 ## 标准 crate 五层骨架
 
-每个 HTTP 服务 crate 的 `src/` 必须按以下层次组织（以 `watchman-backend/src/` 为准）：
+每个 HTTP 服务 crate 的 `src/` 必须按以下层次组织（以 `watchman/src/` 为准）：
 
 ```
 src/
@@ -15,14 +15,14 @@ src/
 ├── api/                 # HTTP handler 层
 ├── service/             # 业务逻辑层
 ├── model/               # 数据访问层（Diesel 含 schema.rs；SQLx 无 schema.rs）
-└── middleware/          # auth_middleware.rs（仅 watchman-backend；子系统统一用 share-lib 鉴权中间件，无本地文件）
+└── middleware/          # auth_middleware.rs（仅 watchman；子系统统一用 share-lib 鉴权中间件，无本地文件）
 ```
 
 各层调用方向必须是单向的：`api` → `service` → `model`。禁止 handler 直接访问 Diesel 或 SQLx，禁止 model 反向依赖 api/service。
 
 ### main.rs 启动链
 
-`main()` 的启动顺序是固定的，必须依次执行：加载配置 → `init_logger` → 建数据库连接池（Diesel r2d2 或 SQLx PgPool）→ 启动 `HttpServer`。参考 `watchman-backend/src/main.rs`：
+`main()` 的启动顺序是固定的，必须依次执行：加载配置 → `init_logger` → 建数据库连接池（Diesel r2d2 或 SQLx PgPool）→ 启动 `HttpServer`。参考 `watchman/src/main.rs`：
 
 ```rust
 // reload config
@@ -49,16 +49,16 @@ let pool = diesel::r2d2::Pool::builder()
     .expect("Failed to create pool.");
 ```
 
-路由挂载统一走 `.configure(config::app::config_services)`（见 `watchman-backend/src/main.rs:95`），禁止在 `main.rs` 里直接散落注册路由。
+路由挂载统一走 `.configure(config::app::config_services)`（见 `watchman/src/main.rs:95`），禁止在 `main.rs` 里直接散落注册路由。
 
 ### config/ 三个文件
 
 - `config/mod.rs`：只做 `pub mod app; pub mod server;`。
-- `config/app.rs`：集中注册全部路由，入口函数签名固定为 `pub fn config_services(cfg: &mut web::ServiceConfig)`。所有资源挂在 `web::scope("/api")` 下，需要鉴权的资源链式 `.wrap(JwtAuth).wrap(PermissionCheck)`。参考 `watchman-backend/src/config/app.rs:8`。
+- `config/app.rs`：集中注册全部路由，入口函数签名固定为 `pub fn config_services(cfg: &mut web::ServiceConfig)`。所有资源挂在 `web::scope("/api")` 下，需要鉴权的资源链式 `.wrap(JwtAuth).wrap(PermissionCheck)`。参考 `watchman/src/config/app.rs:8`。
 - `config/server.rs`：定义 `AllConfigs` 结构体、`reload()` 方法、`CONFIG_FILE_HANDLE` 与 `GLOBAL_CONFIG` 两个 once_cell 静态单例：
 
 ```rust
-// watchman-backend/src/config/server.rs
+// watchman/src/config/server.rs
 pub static CONFIG_FILE_HANDLE: Lazy<Mutex<File>> = Lazy::new(|| {
     let path = std::env::current_dir()
         .expect("Unable to get workspace path")
@@ -78,13 +78,13 @@ pub static GLOBAL_CONFIG: Lazy<RwLock<AllConfigs>> = Lazy::new(|| RwLock::new(Al
 
 ### service/ 业务逻辑层
 
-与 api 一一对应（`account_manage.rs` → `account_service.rs`）。函数返回 `Result<MailManOk<...>, MailManErr<...>>`，由 handler 侧转成 HTTP 响应。参考 `watchman-backend/src/service/account_service.rs` 的 `login()`。
+与 api 一一对应（`account_manage.rs` → `account_service.rs`）。函数返回 `Result<MailManOk<...>, MailManErr<...>>`，由 handler 侧转成 HTTP 响应。参考 `watchman/src/service/account_service.rs` 的 `login()`。
 
 **透传型编排层也是合法形态。** 编排层不必总包含多步编排：当某个 service 只做一次 model 调用、随后把 model 错误码翻译成 `MailManErr` 并包装统一返回时（如 `cmdb-diesel-orm` 按子系统组织的 18 个同构透传 service），它同样履行了编排层的核心职责——model 错误码 → MailMan 体系的翻译与统一返回包装，并为未来真正的编排逻辑预留挂点。此类透传 service 应保留，不得因"看起来空心"而被删除或内联回 handler。
 
 ### model/ 数据访问层
 
-Diesel crate 中每张表对应一个文件，内部固定三个结构体 + 查询/更新 `impl` 块，参考 `watchman-backend/src/model/user.rs`：
+Diesel crate 中每张表对应一个文件，内部固定三个结构体 + 查询/更新 `impl` 块，参考 `watchman/src/model/user.rs`：
 
 - `XxxModel`：`Queryable, Selectable, Insertable`，字段与表列一一对应；
 - `XxxInputStream`：全 `Option` 字段，附加 `AsChangeset`，承接请求输入与更新；
@@ -112,7 +112,7 @@ Diesel 表定义集中在 `model/schema.rs`（diesel CLI 生成），禁止手�
 
 鉴权中间件按 crate 角色分两类：
 
-- **watchman-backend（鉴权源）**：本地 `middleware/auth_middleware.rs` 提供 `JwtAuth` 与
+- **watchman（鉴权源）**：本地 `middleware/auth_middleware.rs` 提供 `JwtAuth` 与
   `PermissionCheck` 两个 actix Transform，在 `config/app.rs` 中按需 wrap；其鉴权逻辑与
   `service/auth_service.rs`（`/api/auth/verify` 回源鉴权接口）共用同一实现，两处语义必须一致。
 - **子系统 crate**：统一使用 share-lib 的 `UserAuth` 中间件
@@ -151,7 +151,7 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
   - **`individual` 条件编译**：feature `individual` 开启时回源（Bearer）分支编译期裁掉，
     仅保留 uuid 比对分支，子系统可脱离 watchman 独立运行；非 individual 且未开 `http`
     feature 时直接 `compile_error!` 拒绝编译；
-  - watchman-backend 是鉴权源，保留本地 `JwtAuth`/`PermissionCheck`（允许直接调 model 做
+  - watchman 是鉴权源，保留本地 `JwtAuth`/`PermissionCheck`（允许直接调 model 做
     JWT 解析与权限查询），不接入该中间件。
 - **调度器**：`jc-commander` 的 `util/scheduler.rs`（时间轮调度器）定位为独立的调度器组件，不属于三层中的任何一层。因其是横切组件而非原子操作，故保留在 `util/` 而非 `infra/`。其约束与编排层一致：DB 调用必须走 `model/`，MQ 调用必须走 `share_lib::infrastructure::mq_client` 原子模块，禁止在调度器内直接内联 diesel 或 lapin 代码。
 - **其余 crate 特有的横切组件**（如 file-agent 的 SegQueue 内存队列）参照同一原则：IO 一律走原子层（model 或 share-lib infrastructure），禁止在组件内内联实现。
@@ -163,18 +163,19 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 1. **健康检查** `api/hey_hi_hello.rs`：`GET /api/hey` 返回 `"hi hello!"`。
 
    ```rust
-   // watchman-backend/src/api/hey_hi_hello.rs
+   // watchman/src/api/hey_hi_hello.rs
    pub async fn hey() -> HttpResponse {
        HttpResponse::Ok().body("hi hello!".to_string())
    }
    ```
 
-2. **热重载** `api/system_manage.rs`：`POST /api/reload` 调用 `GLOBAL_CONFIG.write().unwrap().reload()`，错误经 `MailManErrResponser::mapping_from_mme` 转响应。参考 `watchman-backend/src/api/system_manage.rs`。
+2. **热重载** `api/system_manage.rs`：`POST /api/reload` 调用 `GLOBAL_CONFIG.write().unwrap().reload()`，错误经 `MailManErrResponser::mapping_from_mme` 转响应。参考 `watchman/src/api/system_manage.rs`。
 
 ## 变体
 
 骨架允许以下已登记的变体，除此之外不得自行增删层次：
 
+- **watchman**：额外有 `infra/ldap.rs`，封装 LDAP 连接、用户搜索与绑定的原子操作；登录编排保留在 `service/account_service.rs`，本地用户与 RBAC 仍使用 `model/`。
 - **jc-worker**：纯 MQ 消费者，无 `api/`、`middleware/`、`model/`。配置层为 `config/worker.rs`（`jc-worker/src/config/worker.rs`），启动链改为 `#[tokio::main]` + 调用 `infra/mq_consumer.rs` 的消费循环（`jc-worker/src/main.rs`）；业务编排在 `service/task.rs`，crate 私有原子操作收敛在 `infra/`（MQ 消费循环 `mq_consumer.rs`、日志回报 HTTP 外呼 `log_update.rs`）。
 - **file-agent**：无数据库，`main.rs` 中 `mod model;` 整体注释掉，无 r2d2 池；multipart 上传逻辑在 `service/file_manage.rs`，文件系统原语收敛在 `infra/file_op.rs`。
 - **yell**：业务层为单数目录 `service/`（原复数 `services/` 已消除），只承载编排逻辑；`service/channel.rs` 定义所有渠道必须实现的 `Channel` trait（`channel_type` / `preflight` / `render` / `send`）与统一发送骨架 `deliver_template`（含 `create_record` / `update_record` / `resolve_config`），`service/notification_router.rs` 的 `NotificationRouter` 统一注册与分发渠道。渠道外呼实现（原子操作）已迁入 `infra/`，按渠道分目录（`bark/`、`gotify/`、`mail/`、`teams/`、`teams_hook/`、`webhook/`），只保留"校验/外呼"职责。
@@ -187,7 +188,7 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 新增 crate 时必须逐项完成登记，缺一不可：
 
 - [ ] 根 `Cargo.toml` 的 `members` 加入新 crate；
-- [ ] 新 crate 的 `Cargo.toml` 依赖全部用 `xxx.workspace = true` 继承，禁止写版本号（参考 `watchman-backend/Cargo.toml`）；
+- [ ] 新 crate 的 `Cargo.toml` 依赖全部用 `xxx.workspace = true` 继承，禁止写版本号（参考 `watchman/Cargo.toml`）；
 - [ ] `build/build_all_ws.sh`、`build/check_all_ws.sh`、`build/clippy_all_ws.sh` 等脚本的 `DIRS`/`BINS` 加入新 crate；
 - [ ] `docker-compose.yaml` 注册服务、分配端口（现有段位：8000 watchman，9001–9006 依次 cmdb-diesel-orm / cloud-api / jc-commander / file-agent / yell / cmdb-sqlx-dyn）并配 healthcheck；
 - [ ] 提供 `<name>.template.toml` 配置模板；
@@ -196,8 +197,8 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 
 ## 现状与例外
 
-- `/api/reload` 端点目前只有 `watchman-backend` 在 `config/app.rs` 中注册（`watchman-backend/src/config/app.rs:20`）。其余 crate 的 `AllConfigs::reload()` 已实现并用于启动加载，但未暴露 HTTP 热重载端点；`file-agent` 与 `yell` 的 `api/system_manage.rs` 承载的是 `refresh_master`（向 watchman 刷新注册），不是 reload。
-- `/api/hey` 在 watchman-backend 与 yell 同时注册 GET 与 POST，其余 crate 只注册了 POST（如 `file-agent/src/config/app.rs:11`），调用方应使用 POST 以保证兼容。
+- `/api/reload` 端点目前只有 `watchman` 在 `config/app.rs` 中注册（`watchman/src/config/app.rs:20`）。其余 crate 的 `AllConfigs::reload()` 已实现并用于启动加载，但未暴露 HTTP 热重载端点；`file-agent` 与 `yell` 的 `api/system_manage.rs` 承载的是 `refresh_master`（向 watchman 刷新注册），不是 reload。
+- `/api/hey` 在 watchman 与 yell 同时注册 GET 与 POST，其余 crate 只注册了 POST（如 `file-agent/src/config/app.rs:11`），调用方应使用 POST 以保证兼容。
 - `yell` 历史上曾长期漏登记进 build 脚本与 docker-compose。当前 build 脚本已包含 `yell`，`docker-compose.yaml` 也已注册 `yell` 服务（`docker-compose.yaml:134`），`README.md` / `Readme_ZH-CN.md` 双语说明亦已补齐，该历史遗漏已闭环。
 - 各子系统 crate 的本地 `middleware/auth_middleware.rs` 已删除并接入 share-lib 统一鉴权中间件（`share-lib/src/middleware/user_auth.rs`）；仅 `config/server.rs` 仍按 crate 分化（依赖自身 model/配置），属有意的非公共代码，不纳入 share-lib。
 - `refresh_master` 路由已统一为 `/api/manage/refresh_master`（cloud-api / jc-commander 由 `/api/refresh_master` 迁来）；各 crate 的 `authenticate_bypass` 白名单按该路由配置。该路由与同组的 `register_help`（GET，需鉴权，返回注册用预填 JSON）在 `individual` 模式下经 cfg 门控一并裁掉。

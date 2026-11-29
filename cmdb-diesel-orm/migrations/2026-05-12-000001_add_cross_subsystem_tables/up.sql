@@ -1,5 +1,5 @@
--- 跨子系统表：watchman-backend 表
--- 以下表结构与 watchman-backend 保持一致
+-- 跨子系统表：watchman 表
+-- 以下表结构与 watchman 保持一致
 
 -- access_table
 CREATE TABLE IF NOT EXISTS access_table (

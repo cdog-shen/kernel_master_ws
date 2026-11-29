@@ -13,6 +13,16 @@ Content-Type: application/json
 }
 
 
+### LDAP login (the local user must have auth_source = ldap)
+POST {{baseurl}}/auth/login
+Content-Type: application/json
+
+{
+    "username": "ldapuser",
+    "passwd": "ldap-password"
+}
+
+
 ### logout
 POST {{baseurl}}/auth/logout HTTP/1.1
 Authorization: {{token}}

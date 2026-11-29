@@ -8,6 +8,9 @@ use crate::model::schema::user_table::{self, dsl::*};
 static UNKNOW_ERROR_CODE: u8 = 0;
 static BAD_REQUEST_CODE: u8 = 1;
 
+pub const AUTH_SOURCE_DB: &str = "db";
+pub const AUTH_SOURCE_LDAP: &str = "ldap";
+
 /// The structure of the user stored in the database.
 #[derive(Queryable, Selectable, Debug, Serialize, Deserialize, Insertable)]
 #[diesel(table_name = user_table)]
@@ -20,6 +23,7 @@ pub struct UserModel {
     pub contact: serde_json::Value,
     pub last_login: chrono::NaiveDateTime,
     pub update_time: chrono::NaiveDateTime,
+    pub auth_source: String,
 }
 
 #[derive(Queryable, Selectable, Debug, Serialize, Deserialize, Insertable, AsChangeset)]
@@ -31,7 +35,9 @@ pub struct UserInputStream {
     pub is_enable: Option<bool>,
     pub full_name: Option<String>,
     pub contact: Option<serde_json::Value>,
+    pub last_login: Option<chrono::NaiveDateTime>,
     pub update_time: Option<chrono::NaiveDateTime>,
+    pub auth_source: Option<String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -43,6 +49,7 @@ pub struct UserOutputStream {
     pub contact: Option<serde_json::Value>,
     pub last_login: Option<chrono::NaiveDateTime>,
     pub update_time: Option<chrono::NaiveDateTime>,
+    pub auth_source: Option<String>,
 }
 
 impl UserOutputStream {
@@ -55,6 +62,7 @@ impl UserOutputStream {
             contact: Some(user_info.contact),
             last_login: Some(user_info.last_login),
             update_time: Some(user_info.update_time),
+            auth_source: Some(user_info.auth_source),
         })
     }
 }
@@ -79,6 +87,12 @@ impl UserInputStream {
                 .and_then(|v| v.as_str().map(|s| s.to_string())),
 
             contact: map.get("contact").cloned(),
+
+            last_login: None,
+
+            auth_source: map
+                .get("auth_source")
+                .and_then(|v| v.as_str().map(|s| s.to_string())),
 
             update_time: Some(Local::now().naive_local()),
         })
@@ -127,22 +141,17 @@ impl UserModel {
         }
     }
 
-    /// login query
-    pub fn login(
-        login_info: &UserInputStream,
+    pub fn get_login_user_by_username(
+        user_name: &str,
         conn: &mut PgConnection,
-    ) -> Result<UserOutputStream, (u8, String)> {
+    ) -> Result<UserModel, (u8, String)> {
         match user_table
             .filter(is_enable.eq(true))
-            .filter(username.eq(login_info.username.clone().unwrap()))
-            .filter(passwd.eq(login_info.passwd.clone().unwrap()))
+            .filter(username.eq(user_name))
             .select(UserModel::as_select())
             .get_result::<UserModel>(conn)
         {
-            Ok(user_model) => match UserOutputStream::from_model(user_model) {
-                Ok(the_struct) => Ok(the_struct),
-                Err(e) => Err((UNKNOW_ERROR_CODE, e)),
-            },
+            Ok(user_model) => Ok(user_model),
             Err(NotFound) => Err((BAD_REQUEST_CODE, "Login Failed.".to_string())),
             Err(e) => Err((UNKNOW_ERROR_CODE, format!("Unknow Error: {e}."))),
         }
@@ -189,6 +198,7 @@ impl UserModel {
                         contact: None,
                         last_login: None,
                         update_time: None,
+                        auth_source: None,
                     })
                 })
                 .collect()),
@@ -204,14 +214,15 @@ impl UserModel {
         user_info: &UserInputStream,
         conn: &mut PgConnection,
     ) -> Result<String, (u8, String)> {
+        let user_name = match user_info.username.as_deref() {
+            Some(name) => name,
+            None => return Err((BAD_REQUEST_CODE, "Missing `username` field.".to_string())),
+        };
         match diesel::insert_into(user_table)
             .values(user_info)
             .execute(conn)
         {
-            Ok(num_of_change) => Ok(format!(
-                "User {} created. line: {num_of_change}",
-                user_info.username.clone().unwrap(),
-            )),
+            Ok(num_of_change) => Ok(format!("User {user_name} created. line: {num_of_change}")),
             Err(err) => Err((UNKNOW_ERROR_CODE, err.to_string())),
         }
     }
@@ -221,15 +232,16 @@ impl UserModel {
         user_info: &UserInputStream,
         conn: &mut PgConnection,
     ) -> Result<usize, (u8, String)> {
-        match diesel::update(user_table.filter(id.eq(user_info.id.unwrap())))
+        let user_id = match user_info.id {
+            Some(user_id) => user_id,
+            None => return Err((BAD_REQUEST_CODE, "Missing `id` field.".to_string())),
+        };
+        match diesel::update(user_table.filter(id.eq(user_id)))
             .set(user_info)
             .execute(conn)
         {
             Ok(num_of_eff) => match num_of_eff {
-                0 => Err((
-                    BAD_REQUEST_CODE,
-                    format!("id: {} not found", user_info.id.unwrap()),
-                )),
+                0 => Err((BAD_REQUEST_CODE, format!("id: {user_id} not found"))),
                 _ => Ok(num_of_eff),
             },
             Err(e) => Err((UNKNOW_ERROR_CODE, e.to_string())),
@@ -238,10 +250,10 @@ impl UserModel {
 
     /// refresh user's last login time
     pub fn update_last_login(
-        user_data: &UserInputStream,
+        user_name: &str,
         conn: &mut PgConnection,
     ) -> Result<usize, (u8, String)> {
-        match diesel::update(user_table.filter(username.eq(user_data.username.clone().unwrap())))
+        match diesel::update(user_table.filter(username.eq(user_name)))
             .set(last_login.eq(chrono::Local::now().naive_local()))
             .execute(conn)
         {

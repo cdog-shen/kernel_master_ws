@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This document defines the standard directory skeleton and fixed components for every microservice crate in kernel_master_ws, so that new contributors (human or AI) can navigate any crate quickly. `watchman-backend` is the most complete reference implementation; new crates must copy their skeleton from it. This document also records the legitimate per-crate variants and the current gaps between reality and the conventions.
+This document defines the standard directory skeleton and fixed components for every microservice crate in kernel_master_ws, so that new contributors (human or AI) can navigate any crate quickly. `watchman` is the most complete reference implementation; new crates must copy their skeleton from it. This document also records the legitimate per-crate variants and the current gaps between reality and the conventions.
 
 ## The Standard Five-Layer Crate Skeleton
 
-The `src/` directory of every HTTP service crate must be organized into the following layers (as in `watchman-backend/src/`):
+The `src/` directory of every HTTP service crate must be organized into the following layers (as in `watchman/src/`):
 
 ```
 src/
@@ -15,14 +15,14 @@ src/
 ├── api/                 # HTTP handler layer
 ├── service/             # business logic layer
 ├── model/               # data access layer (schema.rs for Diesel; no schema.rs for SQLx)
-└── middleware/          # auth_middleware.rs (watchman-backend only; subsystem crates use the shared share-lib auth middleware and have no local file)
+└── middleware/          # auth_middleware.rs (watchman only; subsystem crates use the shared share-lib auth middleware and have no local file)
 ```
 
 Calls must flow in one direction only: `api` → `service` → `model`. Handlers must not touch Diesel or SQLx directly, and model must not depend back on api/service.
 
 ### The main.rs Startup Chain
 
-The startup order of `main()` is fixed: load config → `init_logger` → build the database pool (Diesel r2d2 or SQLx PgPool) → start `HttpServer`. See `watchman-backend/src/main.rs`:
+The startup order of `main()` is fixed: load config → `init_logger` → build the database pool (Diesel r2d2 or SQLx PgPool) → start `HttpServer`. See `watchman/src/main.rs`:
 
 ```rust
 // reload config
@@ -49,16 +49,16 @@ let pool = diesel::r2d2::Pool::builder()
     .expect("Failed to create pool.");
 ```
 
-Routes are mounted uniformly via `.configure(config::app::config_services)` (see `watchman-backend/src/main.rs:95`); routes must not be registered ad hoc inside `main.rs`.
+Routes are mounted uniformly via `.configure(config::app::config_services)` (see `watchman/src/main.rs:95`); routes must not be registered ad hoc inside `main.rs`.
 
 ### The Three Files of config/
 
 - `config/mod.rs`: only `pub mod app; pub mod server;`.
-- `config/app.rs`: registers all routes in one place; the entry point signature is fixed as `pub fn config_services(cfg: &mut web::ServiceConfig)`. All resources live under `web::scope("/api")`; resources requiring authentication chain `.wrap(JwtAuth).wrap(PermissionCheck)`. See `watchman-backend/src/config/app.rs:8`.
+- `config/app.rs`: registers all routes in one place; the entry point signature is fixed as `pub fn config_services(cfg: &mut web::ServiceConfig)`. All resources live under `web::scope("/api")`; resources requiring authentication chain `.wrap(JwtAuth).wrap(PermissionCheck)`. See `watchman/src/config/app.rs:8`.
 - `config/server.rs`: defines the `AllConfigs` struct, the `reload()` method, and the two once_cell statics `CONFIG_FILE_HANDLE` and `GLOBAL_CONFIG`:
 
 ```rust
-// watchman-backend/src/config/server.rs
+// watchman/src/config/server.rs
 pub static CONFIG_FILE_HANDLE: Lazy<Mutex<File>> = Lazy::new(|| {
     let path = std::env::current_dir()
         .expect("Unable to get workspace path")
@@ -78,13 +78,13 @@ One file per resource (e.g. `account_manage.rs`, `group_manage.rs`), exported un
 
 ### The service/ Business Logic Layer
 
-One-to-one with api (`account_manage.rs` → `account_service.rs`). Functions return `Result<MailManOk<...>, MailManErr<...>>`, which the handler converts into an HTTP response. See `login()` in `watchman-backend/src/service/account_service.rs`.
+One-to-one with api (`account_manage.rs` → `account_service.rs`). Functions return `Result<MailManOk<...>, MailManErr<...>>`, which the handler converts into an HTTP response. See `login()` in `watchman/src/service/account_service.rs`.
 
 **A pass-through orchestration layer is also a valid form.** The orchestration layer does not always have to contain multi-step orchestration: when a service performs a single model call and then translates the model error code into a `MailManErr` with a uniformly wrapped return value (e.g. the 18 isomorphic pass-through services in `cmdb-diesel-orm`, organized per subsystem), it still fulfills the core duty of the orchestration layer — translating model error codes into the MailMan system and wrapping the uniform response — while reserving a hook for future real orchestration logic. Such pass-through services must be kept; they must not be deleted or inlined back into handlers just because they "look hollow".
 
 ### The model/ Data Access Layer
 
-In Diesel crates, each table has one file containing a fixed set of three structs plus query/update `impl` blocks, as in `watchman-backend/src/model/user.rs`:
+In Diesel crates, each table has one file containing a fixed set of three structs plus query/update `impl` blocks, as in `watchman/src/model/user.rs`:
 
 - `XxxModel`: `Queryable, Selectable, Insertable`, fields matching the table columns one-to-one;
 - `XxxInputStream`: all-`Option` fields, additionally `AsChangeset`, carrying request input and updates;
@@ -107,7 +107,7 @@ The cleaning layer means the api handlers and their same-layer helper modules. T
 
 Auth middleware falls into two categories by crate role:
 
-- **watchman-backend (the authentication source)**: its local `middleware/auth_middleware.rs` provides the two actix Transforms `JwtAuth` and `PermissionCheck`, applied on demand in `config/app.rs`; their logic shares one implementation with `service/auth_service.rs` (the `/api/auth/verify` origin-auth endpoint), and the two must stay semantically identical.
+- **watchman (the authentication source)**: its local `middleware/auth_middleware.rs` provides the two actix Transforms `JwtAuth` and `PermissionCheck`, applied on demand in `config/app.rs`; their logic shares one implementation with `service/auth_service.rs` (the `/api/auth/verify` origin-auth endpoint), and the two must stay semantically identical.
 - **Subsystem crates**: all use the share-lib `UserAuth` middleware (`share-lib/src/middleware/user_auth.rs`); the local `auth_middleware.rs` files have been deleted. See the "Cross-Cutting Components" section below.
 
 ## The Non-DB Atomic Operations Layer
@@ -131,7 +131,7 @@ Components such as middleware and schedulers cut across the `api` → `service` 
   - **Config source**: share-lib does not hold any crate's `GLOBAL_CONFIG`; the caller injects a `UserAuthConfig` when constructing the middleware in `main.rs` — `master_addr`/`master_port` (origin-auth address, reusing the same config keys as refresh_master; the fields are compiled out in individual mode), the local `subsys_uuid`, and the `authenticate_bypass` whitelist (any path-prefix match passes, as do OPTIONS preflights);
   - **Bearer/uuid dual branch** (by `Authorization` header scheme, case-insensitive): `Bearer <jwt>` is the new direct-connection path — origin authentication via `POST /api/auth/verify` on watchman (carrying the local uuid as caller credential); upstream 401/403 are mapped through as-is, network failures/timeouts and any other non-2xx become 503, and on success the `uid` (i32) is written into the request extensions before passing through. `uuid <subsys_uuid>` is the legacy watchman-forwarded path — it is compared against the local config and passed (kept for the transition; delete this branch when the legacy link is retired);
   - **`individual` conditional compilation**: with feature `individual` enabled, the origin-auth (Bearer) branch is compiled out and only the uuid-comparison branch remains, so a subsystem can run standalone without watchman; without `individual` and without feature `http`, compilation is rejected outright via `compile_error!`;
-  - watchman-backend is the authentication source and keeps its local `JwtAuth`/`PermissionCheck` (which may call model directly for JWT parsing and permission queries); it does not adopt this middleware.
+  - watchman is the authentication source and keeps its local `JwtAuth`/`PermissionCheck` (which may call model directly for JWT parsing and permission queries); it does not adopt this middleware.
 - **Scheduler**: `jc-commander`'s `util/scheduler.rs` (a timing-wheel scheduler) is positioned as a standalone scheduler component that belongs to none of the three layers. It stays in `util/` rather than `infra/` precisely because it is a cross-cutting component, not an atomic operation. Its constraints match the orchestration layer's: DB calls must go through `model/`, and MQ calls must go through the `share_lib::infrastructure::mq_client` atomic module — inlining diesel or lapin code inside the scheduler is forbidden.
 - **Other crate-specific cross-cutting components** (e.g. file-agent's SegQueue in-memory queue) follow the same principle: all IO goes through the atomic layer (model or share-lib infrastructure) and must not be inlined inside the component.
 
@@ -142,18 +142,19 @@ Every HTTP service crate must provide the following two endpoints:
 1. **Health check** `api/hey_hi_hello.rs`: `GET /api/hey` returns `"hi hello!"`.
 
    ```rust
-   // watchman-backend/src/api/hey_hi_hello.rs
+   // watchman/src/api/hey_hi_hello.rs
    pub async fn hey() -> HttpResponse {
        HttpResponse::Ok().body("hi hello!".to_string())
    }
    ```
 
-2. **Hot reload** `api/system_manage.rs`: `POST /api/reload` calls `GLOBAL_CONFIG.write().unwrap().reload()`; errors are converted into responses via `MailManErrResponser::mapping_from_mme`. See `watchman-backend/src/api/system_manage.rs`.
+2. **Hot reload** `api/system_manage.rs`: `POST /api/reload` calls `GLOBAL_CONFIG.write().unwrap().reload()`; errors are converted into responses via `MailManErrResponser::mapping_from_mme`. See `watchman/src/api/system_manage.rs`.
 
 ## Variants
 
 The skeleton permits the following registered variants; no other layers may be added or removed:
 
+- **watchman**: additionally has `infra/ldap.rs` for atomic LDAP connection, user search, and bind operations. Login orchestration remains in `service/account_service.rs`, while local users and RBAC continue to use `model/`.
 - **jc-worker**: a pure MQ consumer with no `api/`, `middleware/`, or `model/`. Its config layer is `config/worker.rs` (`jc-worker/src/config/worker.rs`); the startup chain switches to `#[tokio::main]` plus invoking the consume loop in `infra/mq_consumer.rs` (`jc-worker/src/main.rs`); business orchestration lives in `service/task.rs`, and crate-private atomic operations are consolidated in `infra/` (the MQ consume loop `mq_consumer.rs` and the log-report outbound HTTP `log_update.rs`).
 - **file-agent**: no database — `mod model;` is commented out as a whole in `main.rs` and there is no r2d2 pool; multipart upload logic is in `service/file_manage.rs`, and filesystem primitives are consolidated in `infra/file_op.rs`.
 - **yell**: the business layer uses the singular directory `service/` (the former plural `services/` has been eliminated) and carries orchestration logic only; `service/channel.rs` defines the `Channel` trait that every channel must implement (`channel_type` / `preflight` / `render` / `send`) plus the unified delivery skeleton `deliver_template` (with `create_record` / `update_record` / `resolve_config`), and `NotificationRouter` in `service/notification_router.rs` registers and dispatches all channels. Channel call-out implementations (atomic operations) have been moved into `infra/`, subdivided per channel (`bark/`, `gotify/`, `mail/`, `teams/`, `teams_hook/`, `webhook/`), keeping only the "validate / call out" responsibility.
@@ -166,7 +167,7 @@ The skeleton permits the following registered variants; no other layers may be a
 When adding a crate, every item below must be completed — none may be skipped:
 
 - [ ] Add the new crate to `members` in the root `Cargo.toml`;
-- [ ] In the new crate's `Cargo.toml`, inherit all dependencies via `xxx.workspace = true`; version numbers are forbidden (see `watchman-backend/Cargo.toml`);
+- [ ] In the new crate's `Cargo.toml`, inherit all dependencies via `xxx.workspace = true`; version numbers are forbidden (see `watchman/Cargo.toml`);
 - [ ] Add the new crate to `DIRS`/`BINS` in `build/build_all_ws.sh`, `build/check_all_ws.sh`, `build/clippy_all_ws.sh`, and the other build scripts;
 - [ ] Register the service in `docker-compose.yaml`, assign a port (existing range: 8000 watchman, 9001–9006 for cmdb-diesel-orm / cloud-api / jc-commander / file-agent / yell / cmdb-sqlx-dyn respectively), and configure a healthcheck;
 - [ ] Provide a `<name>.template.toml` config template;
@@ -175,8 +176,8 @@ When adding a crate, every item below must be completed — none may be skipped:
 
 ## Current Status and Exceptions
 
-- The `/api/reload` endpoint is currently registered only by `watchman-backend` in `config/app.rs` (`watchman-backend/src/config/app.rs:20`). The other crates implement `AllConfigs::reload()` and use it for startup loading, but expose no HTTP hot-reload endpoint; `file-agent`'s and `yell`'s `api/system_manage.rs` host `refresh_master` (re-registering with watchman), not reload.
-- `/api/hey` is registered for both GET and POST in watchman-backend and yell, but only for POST in the other crates (e.g. `file-agent/src/config/app.rs:11`); callers should use POST for compatibility.
+- The `/api/reload` endpoint is currently registered only by `watchman` in `config/app.rs` (`watchman/src/config/app.rs:20`). The other crates implement `AllConfigs::reload()` and use it for startup loading, but expose no HTTP hot-reload endpoint; `file-agent`'s and `yell`'s `api/system_manage.rs` host `refresh_master` (re-registering with watchman), not reload.
+- `/api/hey` is registered for both GET and POST in watchman and yell, but only for POST in the other crates (e.g. `file-agent/src/config/app.rs:11`); callers should use POST for compatibility.
 - `yell` was historically left out of the build scripts and docker-compose for a long time. The build scripts now include `yell`, `docker-compose.yaml` registers the `yell` service (`docker-compose.yaml:134`), and the bilingual `README.md` / `Readme_ZH-CN.md` are in place — this historical omission is closed.
 - The local `middleware/auth_middleware.rs` files of all subsystem crates have been deleted in favor of the shared share-lib auth middleware (`share-lib/src/middleware/user_auth.rs`); only `config/server.rs` still diverges per crate (it depends on each crate's own model/config), which is intentional non-shared code and is not moved into share-lib.
 - The `refresh_master` route is unified as `/api/manage/refresh_master` across crates (cloud-api / jc-commander migrated from `/api/refresh_master`); each crate's `authenticate_bypass` whitelist matches this route. This route and its sibling `register_help` (GET, auth-required, returns a pre-filled registration JSON) are cfg-gated out in `individual` mode.

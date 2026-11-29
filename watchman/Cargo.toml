@@ -1,5 +1,5 @@
 [package]
-name = "watchman-backend"
+name = "watchman"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -26,6 +26,8 @@ serde_json.workspace = true
 jsonwebtoken.workspace = true
 bcrypt.workspace = true
 base64.workspace = true
+ldap3.workspace = true
+rustls.workspace = true
 uuid.workspace = true
 # share-lib utils
 share-lib = { workspace = true, features = ["web", "http"] }

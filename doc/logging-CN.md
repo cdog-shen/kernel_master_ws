@@ -48,10 +48,10 @@ println!("user {} login ok", username); // 绕过日志级别控制，无法落�
 每个二进制 crate 必须在 `main` 函数开头、完成配置加载之后调用
 `logger::init_logger(log_path, log_level)`，两个参数来自 `GLOBAL_CONFIG`。
 `init_logger` 内部完成 `log::set_boxed_logger` 与 `log::set_max_level`，
-只能调用一次（重复调用会 panic）。参考 `watchman-backend/src/main.rs:44-48`：
+只能调用一次（重复调用会 panic）。参考 `watchman/src/main.rs:44-48`：
 
 ```rust
-// watchman-backend/src/main.rs
+// watchman/src/main.rs
 // init logger
 logger::init_logger(
     &server::GLOBAL_CONFIG.read().unwrap().log_path,
@@ -79,10 +79,10 @@ logger::init_logger(
 
 HTTP 访问日志（请求方法、路径、状态码、耗时）统一由
 `actix_web::middleware::Logger` 输出，各 crate 在 `HttpServer` 构建处注册
-（见 `watchman-backend/src/main.rs:91`）：
+（见 `watchman/src/main.rs:91`）：
 
 ```rust
-// watchman-backend/src/main.rs
+// watchman/src/main.rs
 // wrap default logger
 .wrap(actix_web::middleware::Logger::default())
 ```
@@ -129,7 +129,7 @@ let user = login(req, pool)?; // 或 match 后原样 return Err(e)
 ❌ 禁止：
 
 ```rust
-// watchman-backend/src/service/account_service.rs:82-86（现状反例，待收敛）
+// watchman/src/service/account_service.rs 登录链的历史反例（已移除）
 Ok(msg) => {
     MailManOk::new(            // 构造后丢弃返回值，仅为触发其 info 日志副作用
         200,
@@ -151,8 +151,3 @@ Ok(msg) => {
 - `MailManOk::new` 也会以 info 级别记录 key（`share-lib/src/data_structure.rs:14`），
   即每个成功响应都会留下一条 info 日志，这是既有行为，本期不改动；
   编写日志审查脚本时注意区分 MailMan 产生的 key 日志与业务 `log_info!`。
-- 历史代码中存在构造后丢弃 `MailManOk` 的记日志写法
-  （如 `watchman-backend/src/service/account_service.rs:82`、`:101`、`:107`），
-  按本期规约暂不批量修改，新增代码必须遵守本文"MailMan 与日志的关系"一节。
-- `watchman-backend/src/main.rs:42` 在 logger 初始化前用 `println!` 输出全量配置，
-  属于启动期调试遗留，允许保留，但新增代码不得效仿。

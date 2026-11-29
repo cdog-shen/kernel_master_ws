@@ -1,6 +1,6 @@
 #!/bin/sh
 
-DIRS="cloud-api cmdb-diesel-orm cmdb-sqlx-dyn jc-commander jc-worker watchman-backend file-agent"
+DIRS="cloud-api cmdb-diesel-orm cmdb-sqlx-dyn jc-commander jc-worker watchman file-agent"
 
 mkdir -p ./target/log
 
@@ -17,7 +17,7 @@ cp -f ./cmdb-diesel-orm/cmdb.template.toml ./target/cmdb.toml
 cp -f ./cmdb-sqlx-dyn/cmdb_sqlx_dyn.template.toml ./target/cmdb_sqlx_dyn.toml
 cp -f ./jc-commander/job_center_commander.template.toml ./target/job_center_commander.toml
 cp -f ./jc-worker/job_center_worker.template.toml ./target/job_center_worker.toml
-cp -f ./watchman-backend/watchman.template.toml ./target/watchman.toml
+cp -f ./watchman/watchman.template.toml ./target/watchman.toml
 
 if [ $(type docker-compose) == "" ]; then
     echo "docker-compose NOT in ur PATH."

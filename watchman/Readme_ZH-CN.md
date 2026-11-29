@@ -1,9 +1,38 @@
-<!-- filepath: /Users/cdog/Desktop/Projects/rs_ws/kernel_master_ws/watchman-backend/Readme_ZH-CN.md -->
-# Watchman-backend
+<!-- filepath: /Users/cdog/Desktop/Projects/rs_ws/kernel_master_ws/watchman/Readme_ZH-CN.md -->
+# Watchman
 
 watchman 是整个 Kernel master 项目的 IAM 和调度服务.
 
 它应该是 Kernel master 组件中第一个启动的服务.
+
+## 认证模型
+
+- `user_table.auth_source` 取值为 `db` 或 `ldap`，存量用户默认为 `db`。
+- 登录接口仍为 `POST /api/auth/login`，请求体仍只有 `username` 和 `passwd`；服务根据本地用户记录选择认证源，不做 DB/LDAP 回退。
+- LDAP 用户必须提前在本地创建、启用并分配用户组。LDAP 只负责验密，本地 `uid`、JWT、用户组和 RBAC 不变，不自动同步 LDAP 资料或用户组。
+- LDAP 认证先通过服务账号（或匿名绑定）搜索唯一用户 DN，再用该 DN 和用户密码绑定。OpenLDAP 可使用 `user_filter = "(uid={username})"`，Active Directory 可改为 `"(sAMAccountName={username})"`。
+- LDAP 用户的本地 `passwd` 为空字符串，不会保存 LDAP 密码。创建时省略 `passwd` 或传空字符串即可；切换回 `db` 时必须同时设置新的非空密码。
+
+创建并启用 LDAP 本地用户的示例：
+
+```json
+{
+  "username": "ldapuser",
+  "auth_source": "ldap",
+  "full_name": "LDAP User",
+  "contact": {},
+  "is_enable": true
+}
+```
+
+密码错误或本地用户不存在/停用返回 401；LDAP 未配置、连接失败或超时返回 503，LDAP 故障不影响 DB 用户登录。
+
+数据库迁移由 Diesel CLI 手工执行，服务启动不会自动迁移：
+
+```sh
+DATABASE_URL="postgres://postgres:password@localhost:5432/watch_man" \
+  diesel migration run --migration-dir watchman/migrations
+```
 
 ## 代码规则
 
@@ -105,10 +134,10 @@ watchman 是整个 Kernel master 项目的 IAM 和调度服务.
 
 - 用户表
 
-    |  id   |     用户      |     密码      | 是否启用 |     名称      |        联系方式         |        加入日期         |        最后登录         |
-    | :---: | :-----------: | :-----------: | :------: | :-----------: | :---------------------: | :---------------------: | :---------------------: |
-    | uint  | varchar - str | varchar - str | tinyint  | varchar - str |          JSON           |        datetime         |        datetime         |
-    |   0   |   testuser    |   00000000    |    1     |     test      | {email:"test@test.com"} | 2024-10-25 00:00:00.000 | 2024-11-11 09:15:26.978 |
+    |  id   |     用户      |     密码      | 是否启用 |     名称      |        联系方式         |        加入日期         |        最后登录         | 认证来源 |
+    | :---: | :-----------: | :-----------: | :------: | :-----------: | :---------------------: | :---------------------: | :---------------------: | :------: |
+    | uint  | varchar - str | varchar - str | tinyint  | varchar - str |          JSON           |        datetime         |        datetime         | db/ldap  |
+    |   0   |   testuser    |   00000000    |    1     |     test      | {email:"test@test.com"} | 2024-10-25 00:00:00.000 | 2024-11-11 09:15:26.978 |    db    |
 
 - 令牌表
 
@@ -163,6 +192,7 @@ watchman 是整个 Kernel master 项目的 IAM 和调度服务.
 - 依赖服务
 
     - PostgreSQL
+- LDAP 目录服务（可选，仅 `auth_source = "ldap"` 的用户需要）
 
 ### 配置文件
 
@@ -207,7 +237,21 @@ permit_bypass = [
 # 数据库配置
 [db_config]
 db_str = "postgres://postgres:password@localhost:5432/watch_man"
+
+# 可选：仅 LDAP 用户登录时需要；缺失时默认 enabled = false
+[ldap_config]
+enabled = false
+url = "ldaps://ldap.example.com:636"
+starttls = false
+search_base_dn = "ou=people,dc=example,dc=com"
+user_filter = "(uid={username})"
+search_bind_dn = "cn=readonly,dc=example,dc=com"
+search_bind_password = ""
+connect_timeout_secs = 3
+operation_timeout_secs = 5
 ```
+
+生产环境使用 `ldaps://`，或 `ldap://` 配合 `starttls = true`，并保持证书校验开启；私有 CA 需加入运行环境信任库。`search_bind_dn` 为空时使用匿名搜索。明文 `ldap://` 仅限回环地址上的测试环境。
 
 # Q & A
 

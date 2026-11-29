@@ -33,3 +33,16 @@ permit_bypass = [
 
 [db_config]
 db_str = "postgres://postgres:password@localhost:5432/watch_man"
+
+# LDAP 仅负责用户密码认证；本地用户仍需预先创建并设置 auth_source = "ldap"。
+# 生产环境使用 ldaps://，或 ldap:// 配合 starttls = true；明文连接仅限本机测试。
+[ldap_config]
+enabled = false
+url = "ldaps://ldap.example.com:636"
+starttls = false
+search_base_dn = "ou=people,dc=example,dc=com"
+user_filter = "(uid={username})"
+search_bind_dn = "cn=readonly,dc=example,dc=com"
+search_bind_password = ""
+connect_timeout_secs = 3
+operation_timeout_secs = 5

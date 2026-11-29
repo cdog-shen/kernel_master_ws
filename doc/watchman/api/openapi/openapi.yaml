@@ -46,6 +46,7 @@ paths:
   /auth/login:
     post:
       summary: 用户登录
+      description: 根据本地用户的 auth_source 选择 DB 或 LDAP 验密；请求无需指定认证源，失败后不做跨认证源回退。
       operationId: login
       security: []
       requestBody:
@@ -63,6 +64,12 @@ paths:
       responses:
         "200":
           description: 登录成功，返回 JWT token
+        "400":
+          description: username/passwd 缺失或为空
+        "401":
+          description: 密码错误，或本地用户不存在/停用
+        "503":
+          description: LDAP 未配置、连接失败或超时
 
   /auth/logout:
     post:
@@ -161,6 +168,7 @@ paths:
           description: 用户列表
     post:
       summary: 注册新用户
+      description: auth_source 默认为 db；DB 用户必须有非空 passwd，LDAP 用户省略 passwd 或传空字符串。
       operationId: signup
       security:
         - bearerAuth: []
@@ -170,12 +178,17 @@ paths:
           application/json:
             schema:
               type: object
-              required: [username, passwd]
+              required: [username]
               properties:
                 username:
                   type: string
                 passwd:
                   type: string
+                  description: DB 必填且非空；LDAP 不保存本地密码
+                auth_source:
+                  type: string
+                  enum: [db, ldap]
+                  default: db
                 full_name:
                   type: string
                 contact:
@@ -200,6 +213,12 @@ paths:
               properties:
                 id:
                   type: integer
+                passwd:
+                  type: string
+                  description: 切换到 ldap 时清空；切换到 db 时必须提供新的非空密码
+                auth_source:
+                  type: string
+                  enum: [db, ldap]
                 full_name:
                   type: string
                 contact:
@@ -209,6 +228,8 @@ paths:
       responses:
         "200":
           description: 更新成功
+        "400":
+          description: 认证来源或密码组合不合法
 
   # ====== Group (Role) Management ======
   /group:

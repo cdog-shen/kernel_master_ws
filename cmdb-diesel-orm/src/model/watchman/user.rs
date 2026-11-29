@@ -19,6 +19,7 @@ pub struct UserModel {
     pub contact: serde_json::Value,
     pub last_login: chrono::NaiveDateTime,
     pub update_time: chrono::NaiveDateTime,
+    pub auth_source: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, Insertable, AsChangeset)]
@@ -32,6 +33,7 @@ pub struct UserInfo {
     pub contact: Option<serde_json::Value>,
     pub last_login: Option<chrono::NaiveDateTime>,
     pub update_time: Option<chrono::NaiveDateTime>,
+    pub auth_source: Option<String>,
 }
 
 impl UserInfo {
@@ -64,6 +66,9 @@ impl UserInfo {
                 }),
                 None => None,
             },
+            auth_source: map
+                .get("auth_source")
+                .and_then(|v| v.as_str().map(|s| s.to_string())),
             update_time: Some(Local::now().naive_local()),
         })
     }

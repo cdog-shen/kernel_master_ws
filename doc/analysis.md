@@ -14,7 +14,7 @@
 
 | crate | 结论 | 一句话概括 |
 |---|---|---|
-| watchman-backend | 基本满足 | 三层主链路清晰，HTTP 外呼内联在编排层是主要缺口 |
+| watchman | 基本满足 | 三层主链路清晰，HTTP 外呼内联在编排层是主要缺口 |
 | cmdb-diesel-orm | 基本满足 | 分层最严格，但编排层退化为纯透传（坍缩为两层半） |
 | cloud-api | 部分满足 | account_db 链路达标，script 链路编排层混入进程派生 |
 | jc-commander | 不满足 | 核心流程的编排+原子操作上溢到 handler，MQ 投递无收敛 |
@@ -24,7 +24,7 @@
 
 ## 各子系统详述
 
-### 1. watchman-backend —— 基本满足
+### 1. watchman —— 基本满足
 
 标准链路 `api/account_manage.rs → service/account_service.rs → model/*.rs` 执行良好：
 handler 用 `from_map()` 清洗、service 只做编排与错误码映射、DB 操作全部收敛在 model。

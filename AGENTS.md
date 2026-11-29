@@ -5,7 +5,8 @@
 
 ## 项目概述
 
-kernel master 是一个 Rust 微服务式项目（毕业设计）。`watchman-backend` 是 IAM 与调度中枢。
+kernel master 是一个 Rust 微服务式项目（毕业设计）。`watchman` 是 IAM 与调度中枢。
+登录按用户 `auth_source` 支持 DB 与 LDAP；LDAP 只负责验密，本地用户、JWT 与 RBAC 语义不变。
 调用模型双链路并存（过渡期，设计见 `doc/design_subsystem_direct_auth-CN.md`）：
 用户持 JWT **直连子系统**，子系统向 watchman `POST /api/auth/verify` **回源鉴权**后本地执行；
 旧的 `POST watchman/api/subsystem_call/{subsystem_name}/{operate}` 中枢转发链路在调用方
@@ -20,7 +21,7 @@ web 错误响应映射、统一鉴权中间件）。
 | crate | 职责 | 端口 | 特点 |
 |---|---|---|---|
 | `share-lib` | 公共库：cfg_reader / data_structure / logger / err_mapping | — | 库 crate，无二进制 |
-| `watchman-backend` | IAM、鉴权、子系统调度 | 8000 | 骨架最完整的参考实现 |
+| `watchman` | IAM、鉴权、子系统调度 | 8000 | DB/LDAP 认证；骨架最完整的参考实现 |
 | `cmdb-diesel-orm` | Diesel ORM 版配置管理数据库（CMDB） | 9001 | model 按子系统分目录；有 `full-schema` feature |
 | `cmdb-sqlx-dyn` | SQLx 动态 CMDB 实验路线 | 9006 | 当前为初始化骨架；路由 → api → service → model，SQLx 查询仅在 model |
 | `cloud-api` | 云资产权限管理与调用 | 9002 | |
@@ -80,19 +81,19 @@ cargo check -p cmdb-sqlx-dyn --features individual
 2. **公共代码优先进 share-lib**，禁止跨 crate 复制粘贴。历史教训：`err_mapping.rs`
    曾在 6 个 crate 逐字节重复，已收敛；鉴权中间件已收敛——子系统鉴权的唯一来源是
    `share-lib/src/middleware/user_auth.rs`（各子系统本地 `auth_middleware.rs` 已删除；
-   watchman-backend 是鉴权源，保留本地 `JwtAuth`/`PermissionCheck`）；
+   watchman 是鉴权源，保留本地 `JwtAuth`/`PermissionCheck`）；
    `config/server.rs` 各 crate 已分化（依赖自身 model），暂不抽取，改动时逐 crate 同步评估。
 3. **新增 crate 必须完成全部登记**：根 `Cargo.toml` members、依赖走 workspace 继承、
    `build/*.sh` 的 DIRS/BINS、`docker-compose.yaml`（历史教训：yell 曾长期漏登记）。
 4. **配置走 `GLOBAL_CONFIG` 模式**：`config/server.rs` + once_cell 全局单例 +
-   `*.template.toml` 模板；`/api/reload` 热重载目前由 watchman-backend 与
+   `*.template.toml` 模板；`/api/reload` 热重载目前由 watchman 与
    cmdb-sqlx-dyn 注册，其余 crate 按需接入。
 5. **依赖版本只在根 `Cargo.toml` 改**，成员 crate 不得写版本号。
 6. **提交前跑 `build/fmt_all_ws.sh -- --check` 和 `build/clippy_all_ws.sh`**。
 7. Diesel crate 的数据库迁移用 diesel CLI 手工执行（`migrations/` 目录），每个迁移必须有
    `up.sql` 和 `down.sql`；cmdb-sqlx-dyn 当前不创建迁移，后续固定迁移与动态 migration
    另行区分管理，服务启动时同样不得自动执行。
-8. 本期规约：暂不补单测、暂不新增业务代码；格式化已完成一次性格式化（`cargo fmt --all`）。
+8. 本期规约：暂不补单测；格式化已完成一次性格式化（`cargo fmt --all`）。
 
 ## 文档索引（doc/）
 

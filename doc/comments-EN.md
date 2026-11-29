@@ -25,7 +25,7 @@ let rendered = template.render(&variables);
 ```
 
 ✅ Existing English comments are translated when touched (the example below is an existing
-comment in `watchman-backend/src/middleware/auth_middleware.rs`; once translated it
+comment in `watchman/src/middleware/auth_middleware.rs`; once translated it
 complies with the rule):
 
 ```rust
@@ -68,7 +68,7 @@ pub async fn send_to_channels<'a>(...)
 ```
 
 Route annotations on handlers are an established convention in this repository (see
-`watchman-backend/src/api/account_manage.rs`) and are recommended — they are themselves
+`watchman/src/api/account_manage.rs`) and are recommended — they are themselves
 an effective statement of "what":
 
 ```rust
@@ -77,7 +77,7 @@ pub async fn get_me(...)
 ```
 
 ❌ A doc comment that merely restates the route and signature (current state in
-`watchman-backend/src/api/subsys_manage.rs`; do not imitate):
+`watchman/src/api/subsys_manage.rs`; do not imitate):
 
 ```rust
 /// POST api/subsystem_call/call_subsystem
@@ -90,7 +90,7 @@ A line comment must answer "why is it written this way": a business rule, a hist
 pitfall, the reason for working around a limitation. Restating what the code already
 expresses is forbidden.
 
-✅ Explaining intent and effect (`watchman-backend/src/middleware/auth_middleware.rs`):
+✅ Explaining intent and effect (`watchman/src/middleware/auth_middleware.rs`):
 
 ```rust
 // 把 uid 塞进 extensions，下游中间件或 handler 都能拿到
@@ -98,7 +98,7 @@ req.extensions_mut().insert(uid);
 ```
 
 ❌ Comments that restate the code (current state, found in large numbers in
-`watchman-backend/src/model/user.rs`, `watchman-backend/src/model/group.rs`, and other
+`watchman/src/model/user.rs`, `watchman/src/model/group.rs`, and other
 model files; forbidden in new code):
 
 ```rust
@@ -118,7 +118,7 @@ archive. A debug `log_debug!` must either be removed or kept as a real log state
 with a properly controlled level.
 
 ❌ Commented-out constants (current state at the top of
-`watchman-backend/src/middleware/auth_middleware.rs`; the rule is to delete — the bypass
+`watchman/src/middleware/auth_middleware.rs`; the rule is to delete — the bypass
 list has moved to the configuration file as `authenticate_bypass` / `permit_bypass`):
 
 ```rust
@@ -132,9 +132,9 @@ list has moved to the configuration file as `authenticate_bypass` / `permit_bypa
 ```
 
 ❌ Commented-out debug logging and middleware registration (`// log_debug!("Parsing
-token...");` in `watchman-backend/src/middleware/auth_middleware.rs`, and
+token...");` in `watchman/src/middleware/auth_middleware.rs`, and
 `// .wrap(crate::middleware::auth_middleware::Authentication)` in
-`watchman-backend/src/main.rs`; the rule is likewise to delete or enable them — they
+`watchman/src/main.rs`; the rule is likewise to delete or enable them — they
 must not dangle indefinitely).
 
 ## 5. Bilingual Pairs for README and Docs
@@ -169,10 +169,10 @@ imitate):
 
 ## Current State and Exceptions
 
-- **Comments mix Chinese and English.** Older crates (watchman-backend, cmdb-diesel-orm,
+- **Comments mix Chinese and English.** Older crates (watchman, cmdb-diesel-orm,
   cloud-api, file-agent, share-lib) use mostly English comments; new code in yell and
   jc-commander (e.g. `jc-commander/src/util/scheduler.rs`) uses Chinese;
-  `watchman-backend/src/middleware/auth_middleware.rs` mixes both within one file (the
+  `watchman/src/middleware/auth_middleware.rs` mixes both within one file (the
   old `Authentication` section in English, the newer `JwtAuth`/`PermissionCheck`
   sections in Chinese). Converge gradually per rule 1; do not do a one-off wholesale
   translation.
@@ -184,7 +184,7 @@ imitate):
   bypass list lives in the configuration file and logging is governed by `log_level`, so
   the commented code no longer serves a purpose. Delete it when touching the
   corresponding file.
-- **Stock of restating comments.** Several files under `watchman-backend/src/model/`
+- **Stock of restating comments.** Several files under `watchman/src/model/`
   contain `// query implement` / `// update implement` style comments; they are the
   counterexample for rule 3 and are cleaned up opportunistically as code is touched.
 - **TODOs generally lack context.** Neither TODO in

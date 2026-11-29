@@ -11,10 +11,10 @@
 
 必须使用 kebab-case。命名分三类：
 
-- 后端服务通常以 `-backend` 结尾：`watchman-backend`。
-- 工具库与子系统用短名：`share-lib`、`yell`、`file-agent`、`jc-commander`、`jc-worker`。
+- 中枢、工具库与子系统使用能直接表达职责的短名：`watchman`、`share-lib`、`yell`、
+  `file-agent`、`jc-commander`、`jc-worker`，不强制添加 `-backend` 后缀。
 - 技术路线对比 crate 使用能明确区分实现路线的后缀；当前登记为
-  `cmdb-diesel-orm` 与 `cmdb-sqlx-dyn`，属于 `-backend` 规则的命名例外，新增例外须单独评审。
+  `cmdb-diesel-orm` 与 `cmdb-sqlx-dyn`，新增此类 crate 须单独评审。
 
 新增 crate 禁止出现下划线、大写或驼峰命名，并须同步登记根 `Cargo.toml` 的
 `members`（见根 `Cargo.toml:2-13`）。
@@ -30,7 +30,7 @@ members = [
     "jc-commander",
     "jc-worker",
     "share-lib",
-    "watchman-backend",
+    "watchman",
     "yell",
 ]
 ```
@@ -42,15 +42,15 @@ members = [
 Rust 源文件名一律 snake_case。按职责使用后缀：
 
 - HTTP handler 文件必须以 `_manage.rs` 结尾，如
-  `watchman-backend/src/api/account_manage.rs`、`cmdb-diesel-orm/src/api/table_manage.rs`、
+  `watchman/src/api/account_manage.rs`、`cmdb-diesel-orm/src/api/table_manage.rs`、
   `file-agent/src/api/dir_manage.rs`。
 - service 文件必须以 `_service.rs` 结尾，如
-  `watchman-backend/src/service/account_service.rs`、
+  `watchman/src/service/account_service.rs`、
   `cmdb-diesel-orm/src/service/km/job_log_service.rs`。
 - 健康检查端点固定为 `hey_hi_hello.rs`（见
-  `watchman-backend/src/api/hey_hi_hello.rs`），各服务必须复用此文件名。
+  `watchman/src/api/hey_hi_hello.rs`），各服务必须复用此文件名。
 - 系统管理端点（如 `/api/reload`）固定为 `system_manage.rs`（见
-  `watchman-backend/src/api/system_manage.rs`）。
+  `watchman/src/api/system_manage.rs`）。
 
 ❌ `account_handler.rs`、`AccountManage.rs`、`health.rs`、`sys.rs`
 
@@ -64,7 +64,7 @@ Rust 源文件名一律 snake_case。按职责使用后缀：
 - `XxxOutputStream`：字段全为 `Option<T>`，必须剔除敏感字段（如 `passwd`），
   提供 `from_model` 转换方法。
 
-✅（摘自 `watchman-backend/src/model/user.rs:12-46`）
+✅（摘自 `watchman/src/model/user.rs:12-46`）
 
 ```rust
 #[derive(Queryable, Selectable, Debug, Serialize, Deserialize, Insertable)]
@@ -103,12 +103,12 @@ pub struct UserOutputStream {
 必须沿用 `MailMan` 前缀，禁止另起 `ResponseOk`、`ApiResult` 之类的平行体系。
 
 ✅ `MailManOk::new(200, "config load DONE", None::<&str>)`
-（见 `watchman-backend/src/api/system_manage.rs`）
+（见 `watchman/src/api/system_manage.rs`）
 
 ## 数据库命名
 
 - 表名必须使用 snake_case 并以 `_table` 结尾，如 `user_table`、`access_table`
-  （见 `watchman-backend/src/model/schema.rs`）。
+  （见 `watchman/src/model/schema.rs`）。
 - 列名 snake_case，与 model 字段一一对应。
 - `schema.rs` 由 diesel CLI 自动生成，禁止手工修改；表结构变更走
   `migrations/` 的 `up.sql` / `down.sql` 后重新生成。
@@ -118,7 +118,7 @@ pub struct UserOutputStream {
 ## 配置键命名
 
 `*.template.toml` 中的配置键必须使用 snake_case，如
-`watchman-backend/watchman.template.toml` 中的 `log_path`、`listen_addr`、
+`watchman/watchman.template.toml` 中的 `log_path`、`listen_addr`、
 `listen_port`、`authenticate_bypass`。分组使用 `[xxx_config]` 形式
 （`[server_config]`、`[db_config]`）。新增配置键禁止用 kebab-case 或驼峰。
 
@@ -155,13 +155,13 @@ listen_port = 8000
 ## 现状与例外
 
 - `UNKNOW_ERROR_CODE`（应为 `UNKNOWN_ERROR_CODE`）存在于多个 crate 的 model 层
-  （如 `watchman-backend/src/model/user.rs:8`），因其仅作内部错误码使用且牵涉面广，
+  （如 `watchman/src/model/user.rs:8`），因其仅作内部错误码使用且牵涉面广，
   暂不统一重命名；新代码必须写成 `UNKNOWN_ERROR_CODE` 或改用 MailMan 体系。
 - 同类问题还有错误字符串 `"Unknow Error"`（同文件多处），同样按"存量保留、
   新增不效仿"处理。
 - 历史上还出现过 `serializtion`、`oulook` 等拼写错误，均已修正；仓库现有代码中
   已不存在这两处错误，作为反面案例记录。
-- 表名 `_table` 后缀目前只有 `watchman-backend` 的表完全遵守；`cmdb-diesel-orm` 的
+- 表名 `_table` 后缀目前只有 `watchman` 的表完全遵守；`cmdb-diesel-orm` 的
   `cloud_account`、`job_log` 等表与 `yell` 的 `notification_records` 等表未带后缀，
   属于早期历史遗留。改名会破坏既有数据库与迁移脚本，本期不动；**新增表必须带
   `_table` 后缀**。

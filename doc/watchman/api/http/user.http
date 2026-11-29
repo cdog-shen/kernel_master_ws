@@ -21,6 +21,19 @@ Content-Type: application/json
     "is_enable": false
 }
 
+### new LDAP-backed local user (no LDAP password is stored)
+POST {{baseurl}} HTTP/1.1
+Authorization: {{token}}
+Content-Type: application/json
+
+{
+    "username": "ldapuser",
+    "auth_source": "ldap",
+    "full_name": "LDAP User",
+    "contact": {},
+    "is_enable": true
+}
+
 ### update user
 PATCH {{baseurl}} HTTP/1.1
 Authorization: {{token}}

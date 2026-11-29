@@ -51,7 +51,7 @@ match level {
 ### model 层：返回 `Result<T, (u8, String)>`
 
 model 层不感知 HTTP，用 `(错误码, 错误消息)` 元组表达错误。错误码以常量定义在
-model 文件顶部，见 `watchman-backend/src/model/user.rs`：
+model 文件顶部，见 `watchman/src/model/user.rs`：
 
 ```rust
 static UNKNOW_ERROR_CODE: u8 = 0;
@@ -69,7 +69,7 @@ Err(e) => Err((UNKNOW_ERROR_CODE, format!("Unknow Error: {e}."))),
 
 service 层负责把 model 层的 `(u8, String)` 翻译成带 HTTP 语义的 `MailManErr`，
 `key` 按 `"Service: <接口名> [- <步骤>]"` 惯例命名。见
-`watchman-backend/src/service/account_service.rs`：
+`watchman/src/service/account_service.rs`：
 
 ```rust
 match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap()) {
@@ -92,7 +92,7 @@ match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap())
 
 api handler 返回 `Result<HttpResponse, MailManErrResponser>`，
 service 的错误经 `mapping_from_mme` 转换后由 actix-web 自动序列化为 JSON 响应。
-见 `watchman-backend/src/api/account_manage.rs`：
+见 `watchman/src/api/account_manage.rs`：
 
 ```rust
 match account_service::login(user_info, &pool) {
@@ -165,10 +165,7 @@ use share_lib::err_mapping::MailManErrResponser;
 - `MailManErr` 字段注释写 `0-2 as warn error fatal`，但实现中"其余值"记的是
   trace 而非 fatal（`share-lib/src/data_structure.rs`）。以代码行为为准。
 - model 层常量名 `UNKNOW_ERROR_CODE` 是 "UNKNOWN" 的拼写错误，为保持兼容不改名。
-- `watchman-backend/src/service/account_service.rs` 的 `login` 中存在
-  "构造后丢弃 `MailManOk` 仅借其副作用记日志"的写法（更新登录时间、保存 token
-  两处），违反本文第二节规约，属历史遗留。
 - 各子系统 crate 的本地 `middleware/auth_middleware.rs` 已删除，鉴权失败（401/403/503）
   的短路返回统一由 share-lib `middleware/user_auth.rs` 产生——body 为 `MailManErr`
   序列化 JSON，code → HTTP 状态码的映射在中间件内部自带（不经过
-  `MailManErrResponser`）。仅 watchman-backend 保留本地 `JwtAuth`/`PermissionCheck`。
+  `MailManErrResponser`）。仅 watchman 保留本地 `JwtAuth`/`PermissionCheck`。

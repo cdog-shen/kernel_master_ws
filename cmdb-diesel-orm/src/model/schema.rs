@@ -152,7 +152,7 @@ diesel::table! {
     }
 }
 
-// ===== watchman-backend tables (feature-gated) =====
+// ===== watchman tables (feature-gated) =====
 
 #[cfg(feature = "full-schema")]
 diesel::table! {
@@ -235,6 +235,8 @@ diesel::table! {
         contact -> Jsonb,
         last_login -> Timestamp,
         update_time -> Timestamp,
+        #[max_length = 16]
+        auth_source -> Varchar,
     }
 }
 

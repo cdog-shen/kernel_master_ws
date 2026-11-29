@@ -53,10 +53,10 @@ Every binary crate must call `logger::init_logger(log_path, log_level)` at the t
 `main`, right after the configuration has been loaded. Both arguments come from
 `GLOBAL_CONFIG`. Internally, `init_logger` performs `log::set_boxed_logger` and
 `log::set_max_level`; it may only be called once (a second call panics).
-See `watchman-backend/src/main.rs:44-48`:
+See `watchman/src/main.rs:44-48`:
 
 ```rust
-// watchman-backend/src/main.rs
+// watchman/src/main.rs
 // init logger
 logger::init_logger(
     &server::GLOBAL_CONFIG.read().unwrap().log_path,
@@ -89,10 +89,10 @@ hot paths.
 
 HTTP access logs (method, path, status code, latency) are produced uniformly by
 `actix_web::middleware::Logger`, registered where each crate builds its `HttpServer`
-(see `watchman-backend/src/main.rs:91`):
+(see `watchman/src/main.rs:91`):
 
 ```rust
-// watchman-backend/src/main.rs
+// watchman/src/main.rs
 // wrap default logger
 .wrap(actix_web::middleware::Logger::default())
 ```
@@ -141,7 +141,7 @@ let user = login(req, pool)?; // or match and return Err(e) unchanged
 ❌ Forbidden:
 
 ```rust
-// watchman-backend/src/service/account_service.rs:82-86 (existing counter-example, to be converged)
+// Historical counter-example from the watchman login chain (removed)
 Ok(msg) => {
     MailManOk::new(            // return value discarded; only built for its info-log side effect
         200,
@@ -166,10 +166,3 @@ This case should be rewritten as `log_info!("Service: Login - login time, Line c
   meaning every successful response leaves one info line. This is existing behavior
   and will not change in this phase; when writing log-auditing scripts, distinguish
   MailMan key logs from business `log_info!` calls.
-- Legacy code contains the construct-and-discard `MailManOk` logging pattern
-  (e.g. `watchman-backend/src/service/account_service.rs:82`, `:101`, `:107`).
-  Per current-phase rules these are not bulk-refactored, but all new code must follow
-  the "MailMan and Logging" section above.
-- `watchman-backend/src/main.rs:42` prints the full configuration with `println!`
-  before the logger is initialized. This is a startup debugging leftover and may
-  remain, but new code must not imitate it.

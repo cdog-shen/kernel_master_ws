@@ -67,7 +67,7 @@
 - [x] script handler 伪清洗（`req["api_name"].as_str().unwrap()`）改为校验式清洗
 - [x] AK/SK 明文上命令行的安全隐患评估（service/script_caller.rs 子进程 argv 传凭据）
 
-### watchman-backend
+### watchman
 
 - [x] `subsystem_call` 链路补清洗层：消除 service 里 `subsys_params["target"].as_str().unwrap()`
   （subsys_service.rs:298-300）

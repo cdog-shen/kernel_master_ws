@@ -2,7 +2,7 @@
 resolver = "3"
 members = [
     "share-lib",
-    "watchman-backend",
+    "watchman",
     "cmdb-diesel-orm",
     "cmdb-sqlx-dyn",
     "cloud-api",
@@ -61,9 +61,16 @@ ureq = { version = "3.4.0", features = ["charset", "json"] }
 # MQ dependencies
 lapin = "4.10.0"
 # auth dependencies
-jsonwebtoken = "11.0.0"
+jsonwebtoken = { version = "11.0.0", features = ["rust_crypto"] }
 bcrypt = "0.19.3"
 base64 = "0.23.1"
+ldap3 = { version = "0.12.1", default-features = false, features = [
+    "tls-rustls-ring",
+] }
+rustls = { version = "0.23.43", default-features = false, features = [
+    "ring",
+    "std",
+] }
 # async dependencies
 async-trait = "0.1.92"
 # email dependencies

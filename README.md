@@ -20,9 +20,9 @@
 
 📚 [share-lib readme file](./share-lib/Readme.md)
 
-## watchman-backend : the IAM and dispatch service for all subsystem
+## watchman : the IAM and dispatch service for all subsystem
 
-🆔 [Watch man readme file](./watchman-backend/Readme.md)
+🆔 [Watch man readme file](./watchman/Readme.md)
 
 ## Subsystems
 

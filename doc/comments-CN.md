@@ -20,7 +20,7 @@ HTTP 方法、报错串等技术名词保持英文原文，不做翻译。
 let rendered = template.render(&variables);
 ```
 
-✅ 存量英文注释在改动时顺手翻译（示例为 `watchman-backend/src/middleware/auth_middleware.rs`
+✅ 存量英文注释在改动时顺手翻译（示例为 `watchman/src/middleware/auth_middleware.rs`
 中的既有注释，翻译后即符合规约）：
 
 ```rust
@@ -60,7 +60,7 @@ fn prepare_request(&self, request: NotificationRequest) -> NotificationRequest {
 pub async fn send_to_channels<'a>(...)
 ```
 
-handler 的路由标注是本仓库的既有惯例（见 `watchman-backend/src/api/account_manage.rs`），
+handler 的路由标注是本仓库的既有惯例（见 `watchman/src/api/account_manage.rs`），
 推荐保留，它本身就是"做什么"的有效说明：
 
 ```rust
@@ -68,7 +68,7 @@ handler 的路由标注是本仓库的既有惯例（见 `watchman-backend/src/a
 pub async fn get_me(...)
 ```
 
-❌ 只有一行复述签名的 doc comment（`watchman-backend/src/api/subsys_manage.rs` 中的现状，
+❌ 只有一行复述签名的 doc comment（`watchman/src/api/subsys_manage.rs` 中的现状，
 不推荐模仿）：
 
 ```rust
@@ -81,14 +81,14 @@ pub async fn call_subsys(...)
 行注释必须回答"为什么这样写"：业务规则、历史坑、绕过某个限制的原因。代码本身已经能
 表达的"做什么"禁止再写一遍。
 
-✅ 解释意图与后果（`watchman-backend/src/middleware/auth_middleware.rs`）：
+✅ 解释意图与后果（`watchman/src/middleware/auth_middleware.rs`）：
 
 ```rust
 // 把 uid 塞进 extensions，下游中间件或 handler 都能拿到
 req.extensions_mut().insert(uid);
 ```
 
-❌ 复述代码的注释（`watchman-backend/src/model/user.rs`、`watchman-backend/src/model/group.rs`
+❌ 复述代码的注释（`watchman/src/model/user.rs`、`watchman/src/model/group.rs`
 等 model 文件中大量存在的现状，新代码禁止出现）：
 
 ```rust
@@ -104,7 +104,7 @@ pub fn get_user_by_username(...)
 任何以注释形式保留的代码（常量、函数、配置项、调试日志）禁止提交入库。需要找回时查
 git 历史，git 历史即档案。调试用的 `log_debug!` 要么删除，要么保留为正式日志并控制好级别。
 
-❌ 注释掉的常量（`watchman-backend/src/middleware/auth_middleware.rs` 顶部现状，规约是删除——
+❌ 注释掉的常量（`watchman/src/middleware/auth_middleware.rs` 顶部现状，规约是删除——
 绕过清单已迁移到配置文件的 `authenticate_bypass` / `permit_bypass`）：
 
 ```rust
@@ -117,8 +117,8 @@ git 历史，git 历史即档案。调试用的 `log_debug!` 要么删除，要�
 // ];
 ```
 
-❌ 注释掉的调试日志与中间件注册（`watchman-backend/src/middleware/auth_middleware.rs` 中的
-`// log_debug!("Parsing token...");`、`watchman-backend/src/main.rs` 中的
+❌ 注释掉的调试日志与中间件注册（`watchman/src/middleware/auth_middleware.rs` 中的
+`// log_debug!("Parsing token...");`、`watchman/src/main.rs` 中的
 `// .wrap(crate::middleware::auth_middleware::Authentication)`，规约同样是删除或启用，
 不得长期悬挂）。
 
@@ -150,9 +150,9 @@ git 历史，git 历史即档案。调试用的 `log_debug!` 要么删除，要�
 
 ## 现状与例外
 
-- **注释语言中英混用**。老 crate（watchman-backend、cmdb-diesel-orm、cloud-api、file-agent、
+- **注释语言中英混用**。老 crate（watchman、cmdb-diesel-orm、cloud-api、file-agent、
   share-lib）以英文注释为主；yell 与 jc-commander 的新代码（如 `jc-commander/src/util/scheduler.rs`）
-  为中文；`watchman-backend/src/middleware/auth_middleware.rs` 单文件内即中英并存（老
+  为中文；`watchman/src/middleware/auth_middleware.rs` 单文件内即中英并存（老
   `Authentication` 段英文、新 `JwtAuth`/`PermissionCheck` 段中文）。按本规范第 1 条渐进收敛，
   不做一次性全量翻译。
 - **注释掉的死代码存量较多**。除上文列举的 `auth_middleware.rs` 与 `main.rs` 外，各 crate
@@ -160,7 +160,7 @@ git 历史，git 历史即档案。调试用的 `log_debug!` 要么删除，要�
   `AUTHENTICATE_BYPASS`/`PERMIT_BYPASS` 与 `log_debug!`。历史原因是早期通过注释开关调试
   与鉴权绕过；现在绕过清单走配置文件、日志走 `log_level`，注释代码已失去用途，改动到
   对应文件时顺手删除。
-- **复述式注释存量**。`watchman-backend/src/model/` 下多个文件存在 `// query implement` /
+- **复述式注释存量**。`watchman/src/model/` 下多个文件存在 `// query implement` /
   `// update implement` 式注释，属第 3 条的反面教材，随改动顺手清理。
 - **TODO 普遍缺上下文**。`yell/src/service/notification_router.rs` 的两处 TODO 均未关联
   issue 或完成条件，按第 6 条补全。

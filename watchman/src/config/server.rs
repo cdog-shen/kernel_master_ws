@@ -8,7 +8,88 @@ use std::{
 
 use share_lib::{cfg_reader::read_config, data_structure::MailManErr};
 
-#[derive(Debug, Deserialize)]
+#[derive(Clone, Deserialize)]
+#[serde(default)]
+pub struct LdapConfig {
+    pub enabled: bool,
+    pub url: String,
+    pub starttls: bool,
+    pub search_base_dn: String,
+    pub user_filter: String,
+    pub search_bind_dn: String,
+    pub search_bind_password: String,
+    pub connect_timeout_secs: u64,
+    pub operation_timeout_secs: u64,
+}
+
+impl Default for LdapConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            url: String::new(),
+            starttls: false,
+            search_base_dn: String::new(),
+            user_filter: String::new(),
+            search_bind_dn: String::new(),
+            search_bind_password: String::new(),
+            connect_timeout_secs: 3,
+            operation_timeout_secs: 5,
+        }
+    }
+}
+
+impl LdapConfig {
+    fn invalid(message: impl Into<String>) -> MailManErr<'static, String> {
+        MailManErr::new(500, "Config Invalid", Some(message.into()), 1)
+    }
+
+    fn from_value(value: Option<&Value>) -> Result<Self, MailManErr<'static, String>> {
+        let config = match value {
+            Some(value) => serde_json::from_value::<Self>(value.clone())
+                .map_err(|e| Self::invalid(format!("invalid ldap_config: {e}")))?,
+            None => Self::default(),
+        };
+        config.validate()?;
+        Ok(config)
+    }
+
+    fn validate(&self) -> Result<(), MailManErr<'static, String>> {
+        if !self.enabled {
+            return Ok(());
+        }
+        if !self.url.starts_with("ldap://") && !self.url.starts_with("ldaps://") {
+            return Err(Self::invalid(
+                "ldap_config:url must use ldap:// or ldaps://",
+            ));
+        }
+        if self.starttls && self.url.starts_with("ldaps://") {
+            return Err(Self::invalid(
+                "ldap_config:starttls cannot be enabled with ldaps://",
+            ));
+        }
+        if self.search_base_dn.trim().is_empty() {
+            return Err(Self::invalid("ldap_config:search_base_dn is required"));
+        }
+        if self.user_filter.matches("{username}").count() != 1 {
+            return Err(Self::invalid(
+                "ldap_config:user_filter must contain exactly one {username} placeholder",
+            ));
+        }
+        if self.search_bind_dn.trim().is_empty() && !self.search_bind_password.is_empty() {
+            return Err(Self::invalid(
+                "ldap_config:search_bind_password requires search_bind_dn",
+            ));
+        }
+        if self.connect_timeout_secs == 0 || self.operation_timeout_secs == 0 {
+            return Err(Self::invalid(
+                "ldap_config timeouts must be greater than zero",
+            ));
+        }
+        Ok(())
+    }
+}
+
+#[derive(Deserialize)]
 pub struct AllConfigs {
     pub log_path: String,
     pub log_level: String,
@@ -28,6 +109,7 @@ pub struct AllConfigs {
     pub permit_bypass: Vec<String>,
 
     pub db_str: String,
+    pub ldap: LdapConfig,
 }
 
 impl AllConfigs {
@@ -59,11 +141,13 @@ impl AllConfigs {
             permit_bypass: vec![],
 
             db_str: String::new(),
+            ldap: LdapConfig::default(),
         }
     }
 
     pub fn reload(&mut self) -> Result<u8, MailManErr<'static, String>> {
         let config = read_config(&mut CONFIG_FILE_HANDLE.lock().unwrap())?;
+        let ldap = LdapConfig::from_value(config.get("ldap_config"))?;
 
         self.log_path = config["server_config"]["log_path"]
             .as_str()
@@ -215,6 +299,7 @@ impl AllConfigs {
             .as_str()
             .expect("Config path db_config:db_str (string) not found")
             .to_string();
+        self.ldap = ldap;
 
         Ok(0)
     }

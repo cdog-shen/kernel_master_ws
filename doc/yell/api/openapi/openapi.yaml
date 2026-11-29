@@ -46,7 +46,7 @@ paths:
   # ==================== 系统管理 ====================
   /api/manage/refresh_master:
     post:
-      summary: 向 master（watchman-backend）刷新本子系统的 uuid 注册信息
+      summary: 向 master（watchman）刷新本子系统的 uuid 注册信息
       security: []
       responses:
         "200":
