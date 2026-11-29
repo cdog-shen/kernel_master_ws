@@ -1,0 +1,86 @@
+name: clasp-test-infra
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    container_name: clasp-test-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: postgres
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4.3.8-alpine
+    container_name: clasp-test-rabbitmq
+    hostname: clasp-test-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: commander
+      RABBITMQ_DEFAULT_PASS: commander
+      RABBITMQ_DEFAULT_VHOST: job_center
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+
+  lldap:
+    image: docker.io/lldap/lldap:2026-09-22-alpine
+    container_name: clasp-test-lldap
+    hostname: clasp-test-lldap
+    restart: unless-stopped
+    environment:
+      LLDAP_LDAP_BASE_DN: dc=cdog-test,dc=com
+      LLDAP_LDAP_USER_DN: admin
+      LLDAP_LDAP_USER_EMAIL: admin@cdog-test.com
+      LLDAP_LDAP_USER_PASS: KMTest2026!
+      LLDAP_LDAP_HOST: 0.0.0.0
+      LLDAP_HTTP_HOST: 0.0.0.0
+      LLDAP_HTTP_URL: http://127.0.0.1:17170
+      LLDAP_JWT_SECRET: f89d3a2f3df449c9027f644c2b71441fbbd83be0f6ea7d71e70e3a4919d32d75
+      LLDAP_KEY_SEED: 38fdf7b1c4205dd8cd5c6ba27fa4bbcf61a3343e7b748f53620673c677c7b9da
+      LLDAP_DATABASE_URL: sqlite:///data/users.db?mode=rwc
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:389:3890"
+      - "127.0.0.1:17170:17170"
+    volumes:
+      - lldap_data:/data
+    healthcheck:
+      test: ["CMD", "/app/lldap", "healthcheck", "--config-file", "/data/lldap_config.toml"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  postgres_data:
+    name: clasp-test-postgres-data
+  rabbitmq_data:
+    name: clasp-test-rabbitmq-data
+  lldap_data:
+    name: clasp-test-lldap-data
+
+networks:
+  default:
+    name: clasp-test-infra

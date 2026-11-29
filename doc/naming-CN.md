@@ -2,7 +2,7 @@
 
 ## 目的
 
-统一 kernel master 全仓库的命名口径，使 crate、文件、结构体、数据库对象与配置键在
+统一 C.L.A.S.P. 全仓库的命名口径，使 crate、文件、结构体、数据库对象与配置键在
 9 个成员 crate 之间保持一致、可预测。命名一致性直接降低跨 crate 阅读与代码生成的
 成本，也是 AI 编码助手产出正确代码的前提。本文档区分"必须遵守的规则"与"现状
 例外"，新增代码一律按规则执行。
@@ -42,15 +42,15 @@ members = [
 Rust 源文件名一律 snake_case。按职责使用后缀：
 
 - HTTP handler 文件必须以 `_manage.rs` 结尾，如
-  `watchman/src/api/account_manage.rs`、`cmdb-diesel-orm/src/api/table_manage.rs`、
-  `file-agent/src/api/dir_manage.rs`。
+  `crates/watchman/src/api/account_manage.rs`、`crates/cmdb-diesel-orm/src/api/table_manage.rs`、
+  `crates/file-agent/src/api/dir_manage.rs`。
 - service 文件必须以 `_service.rs` 结尾，如
-  `watchman/src/service/account_service.rs`、
-  `cmdb-diesel-orm/src/service/km/job_log_service.rs`。
+  `crates/watchman/src/service/account_service.rs`、
+  `crates/cmdb-diesel-orm/src/service/km/job_log_service.rs`。
 - 健康检查端点固定为 `hey_hi_hello.rs`（见
-  `watchman/src/api/hey_hi_hello.rs`），各服务必须复用此文件名。
+  `crates/watchman/src/api/hey_hi_hello.rs`），各服务必须复用此文件名。
 - 系统管理端点（如 `/api/reload`）固定为 `system_manage.rs`（见
-  `watchman/src/api/system_manage.rs`）。
+  `crates/watchman/src/api/system_manage.rs`）。
 
 ❌ `account_handler.rs`、`AccountManage.rs`、`health.rs`、`sys.rs`
 
@@ -64,7 +64,7 @@ Rust 源文件名一律 snake_case。按职责使用后缀：
 - `XxxOutputStream`：字段全为 `Option<T>`，必须剔除敏感字段（如 `passwd`），
   提供 `from_model` 转换方法。
 
-✅（摘自 `watchman/src/model/user.rs:12-46`）
+✅（摘自 `crates/watchman/src/model/user.rs:12-46`）
 
 ```rust
 #[derive(Queryable, Selectable, Debug, Serialize, Deserialize, Insertable)]
@@ -98,17 +98,17 @@ pub struct UserOutputStream {
 ## MailMan 命名体系
 
 统一消息结构以 `MailMan` 为前缀：`MailManOk`、`MailManErr`
-（`share-lib/src/data_structure.rs:7,20`）、`MailManErrResponser`
-（`share-lib/src/err_mapping.rs:15`）。新增的统一消息结构（信封、响应体等）
+（`crates/share-lib/src/data_structure.rs:7,20`）、`MailManErrResponser`
+（`crates/share-lib/src/err_mapping.rs:15`）。新增的统一消息结构（信封、响应体等）
 必须沿用 `MailMan` 前缀，禁止另起 `ResponseOk`、`ApiResult` 之类的平行体系。
 
 ✅ `MailManOk::new(200, "config load DONE", None::<&str>)`
-（见 `watchman/src/api/system_manage.rs`）
+（见 `crates/watchman/src/api/system_manage.rs`）
 
 ## 数据库命名
 
 - 表名必须使用 snake_case 并以 `_table` 结尾，如 `user_table`、`access_table`
-  （见 `watchman/src/model/schema.rs`）。
+  （见 `crates/watchman/src/model/schema.rs`）。
 - 列名 snake_case，与 model 字段一一对应。
 - `schema.rs` 由 diesel CLI 自动生成，禁止手工修改；表结构变更走
   `migrations/` 的 `up.sql` / `down.sql` 后重新生成。
@@ -118,7 +118,7 @@ pub struct UserOutputStream {
 ## 配置键命名
 
 `*.template.toml` 中的配置键必须使用 snake_case，如
-`watchman/watchman.template.toml` 中的 `log_path`、`listen_addr`、
+`crates/watchman/watchman.template.toml` 中的 `log_path`、`listen_addr`、
 `listen_port`、`authenticate_bypass`。分组使用 `[xxx_config]` 形式
 （`[server_config]`、`[db_config]`）。新增配置键禁止用 kebab-case 或驼峰。
 
@@ -143,8 +143,8 @@ listen_port = 8000
   不用于模块名）。
 - 类型、结构体、枚举、trait：CamelCase，如 `UserModel`、`MailManErr`。
 - 常量与静态量：SCREAMING_SNAKE_CASE，如 `BAD_REQUEST_CODE`。
-- Cargo feature 名：kebab-case，如 `cmdb-diesel-orm/Cargo.toml` 的
-  `full-schema`、`share-lib/Cargo.toml` 的 `web`。
+- Cargo feature 名：kebab-case，如 `crates/cmdb-diesel-orm/Cargo.toml` 的
+  `full-schema`、`crates/share-lib/Cargo.toml` 的 `web`。
 
 ## 拼写质量
 
@@ -155,7 +155,7 @@ listen_port = 8000
 ## 现状与例外
 
 - `UNKNOW_ERROR_CODE`（应为 `UNKNOWN_ERROR_CODE`）存在于多个 crate 的 model 层
-  （如 `watchman/src/model/user.rs:8`），因其仅作内部错误码使用且牵涉面广，
+  （如 `crates/watchman/src/model/user.rs:8`），因其仅作内部错误码使用且牵涉面广，
   暂不统一重命名；新代码必须写成 `UNKNOWN_ERROR_CODE` 或改用 MailMan 体系。
 - 同类问题还有错误字符串 `"Unknow Error"`（同文件多处），同样按"存量保留、
   新增不效仿"处理。
@@ -165,19 +165,19 @@ listen_port = 8000
   `cloud_account`、`job_log` 等表与 `yell` 的 `notification_records` 等表未带后缀，
   属于早期历史遗留。改名会破坏既有数据库与迁移脚本，本期不动；**新增表必须带
   `_table` 后缀**。
-- `file-agent/src/service/` 下的 `dir_manage.rs`、`file_manage.rs` 使用 `_manage`
+- `crates/file-agent/src/service/` 下的 `dir_manage.rs`、`file_manage.rs` 使用 `_manage`
   后缀而非 `_service`，是 file-agent 无数据库、service 层直接对应文件操作的
   历史写法，暂不统一。
-- `jc-commander/src/api/` 的 `cron_job.rs`、`job_log.rs` 与 `yell/src/api/` 的
+- `crates/jc-commander/src/api/` 的 `cron_job.rs`、`job_log.rs` 与 `crates/yell/src/api/` 的
   `notify.rs` 未带 `_manage` 后缀，新增 handler 文件不得效仿。
 - `yell` 的 model 层不使用三结构体模式：`notification_template.rs` 按职责拆为
   `NotificationTemplate`（Queryable/Selectable）/ `NewNotificationTemplate`
   （Insertable）/ `UpdateNotificationTemplate`（AsChangeset）三个结构体，
   没有 `XxxInputStream`/`XxxOutputStream`；模板无敏感字段，查询结果直接
   `serde_json::to_value` 后以 `Vec<Value>` 返回（见
-  `yell/src/model/notification_template.rs` 的 `get_with_filter`）。
+  `crates/yell/src/model/notification_template.rs` 的 `get_with_filter`）。
   属已登记的合法变体，新增表仍优先按三结构体模式执行。
-- `yell/src/api/` 已补上 `system_manage.rs`（承载 `refresh_master`，与
+- `crates/yell/src/api/` 已补上 `system_manage.rs`（承载 `refresh_master`，与
   file-agent 一样是向 watchman 刷新注册，并非 `/api/reload`）。
 - `yell` 的复数业务目录 `services/` 已改为单数 `service/`（只留编排逻辑），
   渠道外呼实现迁入 `infra/`；复数模块名例外已消除，全 workspace 模块/目录

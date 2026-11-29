@@ -1,6 +1,6 @@
 # Yell
 
-yell 是 Kernel Master 项目的通知服务.
+yell 是 C.L.A.S.P.（Composable Logic Automation with Scriptable Plugins）项目的通知服务。
 它监听 **9005** 端口, 向多种渠道 (Bark / Gotify / Mail(SMTP) / Teams / Teams Hook / Webhook)
 分发通知, 支持模板渲染、渠道多实例配置、收件人别名, 并将投递记录持久化到 PostgreSQL.
 

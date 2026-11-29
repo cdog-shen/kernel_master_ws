@@ -1,22 +1,21 @@
 # AGENTS.md
 
-本文件是 kernel_master_ws 仓库的总纲，面向 AI 编码助手与新加入的开发者。
+本文件是 C.L.A.S.P. 仓库的总纲，面向 AI 编码助手与新加入的开发者。
 修改代码前请先读完本文件；涉及具体主题时，再查阅 `doc/` 下的专项规范（见文末索引）。
 
 ## 项目概述
 
-kernel master 是一个 Rust 微服务式项目（毕业设计）。`watchman` 是 IAM 与调度中枢。
+C.L.A.S.P.（Composable Logic Automation with Scriptable Plugins）是一个 Rust 微服务式项目（起源于毕业设计）。`watchman` 是 IAM 与调度中枢。
 登录按用户 `auth_source` 支持 DB 与 LDAP；LDAP 只负责验密，本地用户、JWT 与 RBAC 语义不变。
 调用模型双链路并存（过渡期，设计见 `doc/design_subsystem_direct_auth-CN.md`）：
 用户持 JWT **直连子系统**，子系统向 watchman `POST /api/auth/verify` **回源鉴权**后本地执行；
-旧的 `POST watchman/api/subsystem_call/{subsystem_name}/{operate}` 中枢转发链路在调用方
-迁移完成前保留，最终下线。公共能力收敛在 `share-lib`（配置读取、日志、MailMan 消息结构、
-web 错误响应映射、统一鉴权中间件）。
+旧的 `POST /api/subsystem_call/{subsystem_name}` 中枢转发链路在调用方迁移完成前保留，最终下线。
+公共能力收敛在 `share-lib`（配置读取、日志、MailMan 消息结构、web 错误响应映射、统一鉴权中间件）。
 
 ## 仓库布局（Cargo workspace）
 
-根目录 `Cargo.toml` 定义 workspace（`resolver = "3"`），所有依赖版本统一在
-`[workspace.dependencies]` 声明，成员 crate 一律用 `xxx.workspace = true` 继承。
+根目录 `Cargo.toml` 定义 workspace（`resolver = "3"`），所有成员 crate 统一位于 `crates/<crate>`。
+所有依赖版本统一在 `[workspace.dependencies]` 声明，成员 crate 一律用 `xxx.workspace = true` 继承。
 
 | crate | 职责 | 端口 | 特点 |
 |---|---|---|---|
@@ -29,6 +28,9 @@ web 错误响应映射、统一鉴权中间件）。
 | `jc-worker` | Job-Center 执行端 | — | 纯 MQ 消费者，无 actix/diesel |
 | `file-agent` | 文件系统操作 | 9004 | multipart 上传，无数据库 |
 | `yell` | 通知服务（bark/gotify/mail/teams/teams_hook/webhook） | 9005 | `service/` 编排层 + `infra/` 渠道外呼实现，按渠道组织 |
+
+其他目录：`build/` 统一存放工作区脚本、容器与部署资源，`doc/` 存放规范和 API 文档。
+GitHub/Gitea workflow 因平台约束分别保留在 `.github/workflows/` 与 `.gitea/workflows/`。
 
 ## 构建与检查命令
 
@@ -52,12 +54,16 @@ build/clean_all_ws.sh        # cargo clean
 build/start.sh               # 本地后台拉起全部服务
 ```
 
-Docker 方式（需要 Docker 环境）：
+Docker 方式（需要 Docker 与 Compose 插件）：
 
 ```sh
-docker-compose --profile build up      # 用 builder 容器编译
-docker-compose --profile run up -d     # 启动全部服务（先备好 MQ 与 DB，改好配置）
+docker compose -f build/compose.yaml --profile build up --build  # 用 builder 容器编译
+build/start_all_by_docker_compose.sh                         # 复制配置模板并启动全部服务
 ```
+
+启动脚本会覆盖 `dist/` 中的同名配置；启动前备好 MQ 与 DB，并按需修改 `crates/` 下的模板。
+本地 PostgreSQL、RabbitMQ、LLDAP 测试基础设施使用 `build/test-infra/compose.yaml`，与业务部署分离。
+CI/CD 目录详情见 `build/README.md`。
 
 注意：`pq-sys` 使用 `bundled_without_openssl` feature（vendored libpq，不含 OpenSSL），
 任何环境都无需安装 OpenSSL 开发包即可编译；代价是 PG 连接不支持 TLS（`sslmode=require`
@@ -80,11 +86,12 @@ cargo check -p cmdb-sqlx-dyn --features individual
    `doc/error_handling-CN.md`。
 2. **公共代码优先进 share-lib**，禁止跨 crate 复制粘贴。历史教训：`err_mapping.rs`
    曾在 6 个 crate 逐字节重复，已收敛；鉴权中间件已收敛——子系统鉴权的唯一来源是
-   `share-lib/src/middleware/user_auth.rs`（各子系统本地 `auth_middleware.rs` 已删除；
+   `crates/share-lib/src/middleware/user_auth.rs`（各子系统本地 `auth_middleware.rs` 已删除；
    watchman 是鉴权源，保留本地 `JwtAuth`/`PermissionCheck`）；
    `config/server.rs` 各 crate 已分化（依赖自身 model），暂不抽取，改动时逐 crate 同步评估。
-3. **新增 crate 必须完成全部登记**：根 `Cargo.toml` members、依赖走 workspace 继承、
-   `build/*.sh` 的 DIRS/BINS、`docker-compose.yaml`（历史教训：yell 曾长期漏登记）。
+3. **新增 crate 必须完成全部登记**：在 `crates/` 下创建 crate，加入根 `Cargo.toml` members，
+   依赖走 workspace 继承，登记 `build/*.sh` 的 DIRS/BINS 与 `build/compose.yaml`
+   （历史教训：yell 曾长期漏登记）。
 4. **配置走 `GLOBAL_CONFIG` 模式**：`config/server.rs` + once_cell 全局单例 +
    `*.template.toml` 模板；`/api/reload` 热重载目前由 watchman 与
    cmdb-sqlx-dyn 注册，其余 crate 按需接入。

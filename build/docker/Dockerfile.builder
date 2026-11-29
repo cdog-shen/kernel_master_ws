@@ -10,7 +10,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
 
 # RUN sh -c 'rustup target add x86_64-unknown-linux-musl && mkdir -p /root/build'
 
-WORKDIR /root/kernel_master_ws
+WORKDIR /root/clasp
 
 ENV PATH="/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 

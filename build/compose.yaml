@@ -1,31 +1,31 @@
-version: "3"
+name: clasp
 
 x-common: &common
-  image: kernel_master_ws-runner
+  image: clasp-runner
   environment:
     - TZ=Asia/Shanghai
   volumes:
-    - ./target:/root
+    - ../dist:/root
   profiles: ["run"]
 
 services:
   builder:
     build:
-      context: .
-      dockerfile: Dockerfile.builder
-    container_name: builder
-    working_dir: /root/kernel_master_ws
+      context: ..
+      dockerfile: build/docker/Dockerfile.builder
+    container_name: clasp-builder
+    working_dir: /root/clasp
     volumes:
-      - .:/root/kernel_master_ws:rw
+      - ..:/root/clasp:rw
     profiles: ["build"]
     command: |
       bash build/build_all_ws.sh
 
   runner:
     build:
-      context: .
-      dockerfile: Dockerfile.runner
-    container_name: runner
+      context: ..
+      dockerfile: build/docker/Dockerfile.runner
+    container_name: clasp-runner
     profiles: ["build"]
     command: |
       echo "runner build success"
@@ -33,8 +33,8 @@ services:
   loadbalancer:
     image: nginx:latest
     volumes:
-      - ./target:/root
-      - ./build/km_nginx_proxy.conf:/etc/nginx/conf.d/km_nginx_proxy.conf
+      - ../dist:/root
+      - ./nginx/clasp_api.docker.conf:/etc/nginx/conf.d/clasp_api.conf
     profiles: ["run"]
     container_name: loadbalancer
     ports:

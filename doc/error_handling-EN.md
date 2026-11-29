@@ -10,7 +10,7 @@ coding assistants.
 
 ## The MailMan Message System
 
-Success and failure messages are defined in `share-lib/src/data_structure.rs`:
+Success and failure messages are defined in `crates/share-lib/src/data_structure.rs`:
 
 ```rust
 pub struct MailManOk<'a, T> {
@@ -58,7 +58,7 @@ shape at each layer.
 
 The model layer is HTTP-agnostic and expresses errors as an
 `(error code, error message)` tuple. Error codes are defined as constants at the
-top of the model file; see `watchman/src/model/user.rs`:
+top of the model file; see `crates/watchman/src/model/user.rs`:
 
 ```rust
 static UNKNOW_ERROR_CODE: u8 = 0;
@@ -77,7 +77,7 @@ means request-level error (`BAD_REQUEST_CODE`).
 
 The service layer translates the model layer's `(u8, String)` into a `MailManErr`
 carrying HTTP semantics, naming `key` after the `"Service: <api name> [- <step>]"`
-convention. See `watchman/src/service/account_service.rs`:
+convention. See `crates/watchman/src/service/account_service.rs`:
 
 ```rust
 match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap()) {
@@ -101,7 +101,7 @@ Rules:
 
 API handlers return `Result<HttpResponse, MailManErrResponser>`; service errors
 are converted via `mapping_from_mme`, and actix-web serializes the result into a
-JSON response automatically. See `watchman/src/api/account_manage.rs`:
+JSON response automatically. See `crates/watchman/src/api/account_manage.rs`:
 
 ```rust
 match account_service::login(user_info, &pool) {
@@ -121,7 +121,7 @@ let user_info = user::UserInputStream::from_map(map.0).map_err(|e| {
 
 ## Error-Code to HTTP-Semantics Mapping
 
-The mapping is defined in `share-lib/src/err_mapping.rs` and is fixed:
+The mapping is defined in `crates/share-lib/src/err_mapping.rs` and is fixed:
 
 | code | HTTP semantics |
 |---|---|
@@ -145,7 +145,7 @@ this document at the same time.
 ## Where MailManErrResponser Lives and How to Import It
 
 `MailManErrResponser` lives in share-lib and is compiled only under the `web`
-feature (see `share-lib/Cargo.toml`: `web = ["dep:actix-web"]`). Crates that need
+feature (see `crates/share-lib/Cargo.toml`: `web = ["dep:actix-web"]`). Crates that need
 web capability MUST import it like this:
 
 ```toml
@@ -159,7 +159,7 @@ use share_lib::err_mapping::MailManErrResponser;
 Historically, `err_mapping.rs` was duplicated byte-for-byte in 6 crates; it has
 since been consolidated. Copying this file or a variant of it into any crate is
 forbidden for any reason. If the mapping behavior genuinely needs to change,
-modify `share-lib/src/err_mapping.rs` and update all callers accordingly.
+modify `crates/share-lib/src/err_mapping.rs` and update all callers accordingly.
 
 ## Field-Filling Rules
 
@@ -179,7 +179,7 @@ code will be brought into line gradually:
 
 - The `MailManErr` field comment says `0-2 as warn error fatal`, but the
   implementation logs "other values" as trace, not fatal
-  (`share-lib/src/data_structure.rs`). Follow the code behavior.
+  (`crates/share-lib/src/data_structure.rs`). Follow the code behavior.
 - The model-layer constant `UNKNOW_ERROR_CODE` is a misspelling of "UNKNOWN";
   it is kept as-is for compatibility.
 - The local `middleware/auth_middleware.rs` files of all subsystem crates have been

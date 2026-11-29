@@ -1,7 +1,8 @@
 # Watchman
 
-Watchman is the IAM (Identity & Access Management) and orchestration service for the entire Kernel Master project.  
-It should be the **first** service to start among all Kernel Master components.
+Watchman is the IAM (Identity & Access Management) and orchestration service for C.L.A.S.P. (Composable Logic Automation with Scriptable Plugins).
+
+It should be the **first** C.L.A.S.P. component to start.
 
 ## Authentication Model
 
@@ -29,7 +30,7 @@ Run database migrations explicitly with Diesel CLI. The service never runs them 
 
 ```sh
 DATABASE_URL="postgres://postgres:password@localhost:5432/watch_man" \
-  diesel migration run --migration-dir watchman/migrations
+  diesel migration run --migration-dir crates/watchman/migrations
 ```
 
 ## Code Conventions

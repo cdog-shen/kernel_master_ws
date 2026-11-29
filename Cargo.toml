@@ -1,15 +1,15 @@
 [workspace]
 resolver = "3"
 members = [
-    "share-lib",
-    "watchman",
-    "cmdb-diesel-orm",
-    "cmdb-sqlx-dyn",
-    "cloud-api",
-    "file-agent",
-    "jc-commander",
-    "jc-worker",
-    "yell",
+    "crates/share-lib",
+    "crates/watchman",
+    "crates/cmdb-diesel-orm",
+    "crates/cmdb-sqlx-dyn",
+    "crates/cloud-api",
+    "crates/file-agent",
+    "crates/jc-commander",
+    "crates/jc-worker",
+    "crates/yell",
 ]
 
 [workspace.package]
@@ -19,7 +19,7 @@ authors = ["Cdog Shen <shencdog@outlook.com>"]
 
 [workspace.dependencies]
 # share-lib utils
-share-lib = { path = "./share-lib" }
+share-lib = { path = "./crates/share-lib" }
 
 # std dependencies
 once_cell = "1.21.4"

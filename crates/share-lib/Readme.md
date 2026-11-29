@@ -1,6 +1,6 @@
 # share-lib (lib crate)
 
-share-lib provide all public utils for Kernel master project
+share-lib provides shared utilities for the C.L.A.S.P. (Composable Logic Automation with Scriptable Plugins) project.
 
 ## Dependence
 

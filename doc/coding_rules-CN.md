@@ -2,7 +2,7 @@
 
 ## 目的
 
-本文档规定 kernel_master_ws 仓库的编码规则，面向项目开发者与 AI 编码助手。
+本文档规定 C.L.A.S.P. 仓库的编码规则，面向项目开发者与 AI 编码助手。
 目标是让 9 个 crate 在格式化、依赖管理、错误处理上保持一致，降低 review 与维护成本。
 规则分级：「必须 / 禁止」是硬约束，「推荐 / 可以」是建议。
 
@@ -28,7 +28,7 @@ workspace 化改造后，所有第三方依赖的版本统一声明在根 `Cargo
 `[workspace.dependencies]` 中，成员 crate 一律用 `xxx.workspace = true` 继承，
 成员 crate 的 `Cargo.toml` 中禁止出现任何版本号。
 
-✅ 正确写法（`watchman/Cargo.toml`）：
+✅ 正确写法（`crates/watchman/Cargo.toml`）：
 
 ```toml
 [dependencies]
@@ -61,7 +61,7 @@ share-lib = { path = "../share-lib" }  # 禁止：share-lib 统一走 workspace 
 `main.rs` 启动阶段、配置加载（`GLOBAL_CONFIG::reload`）这类「失败即无法运行」
 的路径，允许使用 `expect` / `panic!` 快速失败，让进程尽早暴露问题。
 
-✅ 允许（`watchman/src/main.rs`）：
+✅ 允许（`crates/watchman/src/main.rs`）：
 
 ```rust
 match server::GLOBAL_CONFIG.write().unwrap().reload() {
@@ -85,7 +85,7 @@ let pool = diesel::r2d2::Pool::builder()
 错误必须转换为 `MailManErr`，经 `MailManErrResponser` 映射为 HTTP 响应
 （详见 `doc/error_handling-CN.md`）。
 
-✅ 正确写法（`watchman/src/service/account_service.rs`）：
+✅ 正确写法（`crates/watchman/src/service/account_service.rs`）：
 
 ```rust
 pub fn new_user<'a>(
@@ -102,7 +102,7 @@ pub fn new_user<'a>(
 }
 ```
 
-❌ 禁止（请求路径上的裸 unwrap，`watchman/src/middleware/auth_middleware.rs:381`）：
+❌ 禁止（请求路径上的裸 unwrap，`crates/watchman/src/middleware/auth_middleware.rs:381`）：
 
 ```rust
 let user = UserModel::get_user_by_username(&username, &mut conn).unwrap();
@@ -163,15 +163,15 @@ pub async fn new_user<'a>(
   规则上仍要求新代码零新增警告；待基线清零后可考虑在 CI 加 `-D warnings`。
 - **middleware / service 中的 `pool.get().unwrap()`**：连接池取连接失败在请求路径上
   直接 panic 不符合第 3 节规则，但目前遍布各处，如
-  `watchman/src/middleware/auth_middleware.rs`（`pool.get().unwrap()` 出现于
+  `crates/watchman/src/middleware/auth_middleware.rs`（`pool.get().unwrap()` 出现于
   约 140、146、151、157、167、365、486 行）与
-  `watchman/src/service/account_service.rs`、`access_service.rs` 等。
+  `crates/watchman/src/service/account_service.rs`、`access_service.rs` 等。
   属历史遗留，待逐步收敛为 `MailManErr` 错误返回；新代码禁止效仿。
 - **`config/server.rs` 的逐字段 `expect`**：如
-  `watchman/src/config/server.rs` 中
+  `crates/watchman/src/config/server.rs` 中
   `.expect("Config path server_config:log_path (string) not found")` 等。
   因 `reload()` 同时服务启动期与 `/api/reload` 热重载（请求路径），严格说不完全符合
   第 3 节的边界划分，属待收敛项；现阶段维持现状。
-- **存量注释掉的代码**：`watchman/src/main.rs`、
-  `watchman/src/config/server.rs` 中仍有注释掉的字段与逻辑
+- **存量注释掉的代码**：`crates/watchman/src/main.rs`、
+  `crates/watchman/src/config/server.rs` 中仍有注释掉的字段与逻辑
   （如 `pub_key_path` / `pri_key_path` 相关行），为密钥方案调整期的遗留，待清理。

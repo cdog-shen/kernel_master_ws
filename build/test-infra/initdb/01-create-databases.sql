@@ -1,0 +1,5 @@
+CREATE DATABASE watch_man;
+CREATE DATABASE cmdb_sqlx_dyn;
+CREATE DATABASE cloud_api;
+CREATE DATABASE job_center;
+CREATE DATABASE yell;

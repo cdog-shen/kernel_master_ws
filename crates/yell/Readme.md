@@ -1,6 +1,6 @@
 # Yell
 
-Yell is the notification service of the Kernel Master project.
+Yell is the notification service of C.L.A.S.P. (Composable Logic Automation with Scriptable Plugins).
 It listens on port **9005** and dispatches notifications to multiple channels
 (Bark / Gotify / Mail(SMTP) / Teams / Teams Hook / Webhook), with template
 rendering, channel instance configuration, recipient aliases, and delivery

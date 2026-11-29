@@ -8,7 +8,7 @@
 
 ## MailMan 消息体系
 
-成功与失败消息统一定义在 `share-lib/src/data_structure.rs`：
+成功与失败消息统一定义在 `crates/share-lib/src/data_structure.rs`：
 
 ```rust
 pub struct MailManOk<'a, T> {
@@ -51,7 +51,7 @@ match level {
 ### model 层：返回 `Result<T, (u8, String)>`
 
 model 层不感知 HTTP，用 `(错误码, 错误消息)` 元组表达错误。错误码以常量定义在
-model 文件顶部，见 `watchman/src/model/user.rs`：
+model 文件顶部，见 `crates/watchman/src/model/user.rs`：
 
 ```rust
 static UNKNOW_ERROR_CODE: u8 = 0;
@@ -69,7 +69,7 @@ Err(e) => Err((UNKNOW_ERROR_CODE, format!("Unknow Error: {e}."))),
 
 service 层负责把 model 层的 `(u8, String)` 翻译成带 HTTP 语义的 `MailManErr`，
 `key` 按 `"Service: <接口名> [- <步骤>]"` 惯例命名。见
-`watchman/src/service/account_service.rs`：
+`crates/watchman/src/service/account_service.rs`：
 
 ```rust
 match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap()) {
@@ -92,7 +92,7 @@ match TokenModel::delete(&user_info.username.unwrap(), &mut pool.get().unwrap())
 
 api handler 返回 `Result<HttpResponse, MailManErrResponser>`，
 service 的错误经 `mapping_from_mme` 转换后由 actix-web 自动序列化为 JSON 响应。
-见 `watchman/src/api/account_manage.rs`：
+见 `crates/watchman/src/api/account_manage.rs`：
 
 ```rust
 match account_service::login(user_info, &pool) {
@@ -111,7 +111,7 @@ let user_info = user::UserInputStream::from_map(map.0).map_err(|e| {
 
 ## 错误码到 HTTP 语义的映射
 
-映射定义在 `share-lib/src/err_mapping.rs`，固定为：
+映射定义在 `crates/share-lib/src/err_mapping.rs`，固定为：
 
 | code | HTTP 语义 |
 |---|---|
@@ -133,7 +133,7 @@ JSON 的 `key` 字段，`ResponseError::status_code()` 决定 HTTP 状态码。
 ## MailManErrResponser 的位置与引用方式
 
 `MailManErrResponser` 收敛在 share-lib，仅在 `web` feature 下编译
-（见 `share-lib/Cargo.toml`：`web = ["dep:actix-web"]`）。需要 web 能力的
+（见 `crates/share-lib/Cargo.toml`：`web = ["dep:actix-web"]`）。需要 web 能力的
 crate 必须这样引入：
 
 ```toml
@@ -146,7 +146,7 @@ use share_lib::err_mapping::MailManErrResponser;
 
 历史上 `err_mapping.rs` 曾在 6 个 crate 中逐字节复制，现已收敛。
 禁止以任何理由在各 crate 内复制该文件或其变体；确需调整映射行为时，
-只能修改 `share-lib/src/err_mapping.rs` 并同步全部调用方。
+只能修改 `crates/share-lib/src/err_mapping.rs` 并同步全部调用方。
 
 ## 字段填写规约
 
@@ -163,7 +163,7 @@ use share_lib::err_mapping::MailManErrResponser;
 以下差距如实记录，新代码不得沿用，存量代码逐步整改：
 
 - `MailManErr` 字段注释写 `0-2 as warn error fatal`，但实现中"其余值"记的是
-  trace 而非 fatal（`share-lib/src/data_structure.rs`）。以代码行为为准。
+  trace 而非 fatal（`crates/share-lib/src/data_structure.rs`）。以代码行为为准。
 - model 层常量名 `UNKNOW_ERROR_CODE` 是 "UNKNOWN" 的拼写错误，为保持兼容不改名。
 - 各子系统 crate 的本地 `middleware/auth_middleware.rs` 已删除，鉴权失败（401/403/503）
   的短路返回统一由 share-lib `middleware/user_auth.rs` 产生——body 为 `MailManErr`

@@ -1,6 +1,8 @@
 #!/bin/sh
 
-DIRS="cloud-api cmdb-diesel-orm cmdb-sqlx-dyn file-agent jc-commander jc-worker share-lib watchman yell"
+set -e
+
+DIRS="crates/cloud-api crates/cmdb-diesel-orm crates/cmdb-sqlx-dyn crates/file-agent crates/jc-commander crates/jc-worker crates/share-lib crates/watchman crates/yell"
 
 for dir in $DIRS; do
     if [ ! -d "$dir" ]; then

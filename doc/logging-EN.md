@@ -11,16 +11,16 @@ casual `println!` calls.
 ## Logging Facility
 
 The facade is the `log` crate; the implementation is share-lib's own `ShareLogger`
-(`share-lib/src/logger.rs`). It holds an `Arc<Mutex<File>>` and appends to the log
+(`crates/share-lib/src/logger.rs`). It holds an `Arc<Mutex<File>>` and appends to the log
 file, while also printing each line synchronously to the console via `println!`.
 Every line is formatted as `{rfc3339 timestamp} - {LEVEL} - {target} - {msg}`
-(`share-lib/src/logger.rs:53`).
+(`crates/share-lib/src/logger.rs:53`).
 
 Business code must use the macros exported by share-lib; using `println!`/`eprintln!`
 for business logging is forbidden:
 
 ```rust
-// share-lib/src/logger.rs
+// crates/share-lib/src/logger.rs
 #[macro_export]
 macro_rules! log_info {
     ($($arg:tt)*) => (info!($($arg)*));
@@ -30,7 +30,7 @@ macro_rules! log_info {
 
 Note: these macros expand to unqualified `info!`/`warn!`/etc., so the calling module
 must also `use log::{info, warn, error, debug, trace};` (import whichever are used).
-See `share-lib/src/data_structure.rs:1-2` for the required imports.
+See `crates/share-lib/src/data_structure.rs:1-2` for the required imports.
 
 ✅ Recommended:
 
@@ -53,10 +53,10 @@ Every binary crate must call `logger::init_logger(log_path, log_level)` at the t
 `main`, right after the configuration has been loaded. Both arguments come from
 `GLOBAL_CONFIG`. Internally, `init_logger` performs `log::set_boxed_logger` and
 `log::set_max_level`; it may only be called once (a second call panics).
-See `watchman/src/main.rs:44-48`:
+See `crates/watchman/src/main.rs:44-48`:
 
 ```rust
-// watchman/src/main.rs
+// crates/watchman/src/main.rs
 // init logger
 logger::init_logger(
     &server::GLOBAL_CONFIG.read().unwrap().log_path,
@@ -66,7 +66,7 @@ logger::init_logger(
 
 `log_path` and `log_level` are configured in each crate's `*.template.toml`.
 Valid `log_level` values are `ERROR` / `WARN` / `INFO` / `DEBUG` (any other value
-falls back to `Trace`; see `share-lib/src/logger.rs:24-30`).
+falls back to `Trace`; see `crates/share-lib/src/logger.rs:24-30`).
 
 ## Level Conventions
 
@@ -89,10 +89,10 @@ hot paths.
 
 HTTP access logs (method, path, status code, latency) are produced uniformly by
 `actix_web::middleware::Logger`, registered where each crate builds its `HttpServer`
-(see `watchman/src/main.rs:91`):
+(see `crates/watchman/src/main.rs:91`):
 
 ```rust
-// watchman/src/main.rs
+// crates/watchman/src/main.rs
 // wrap default logger
 .wrap(actix_web::middleware::Logger::default())
 ```
@@ -103,10 +103,10 @@ that duplicates the middleware output. Handlers only log business events themsel
 ## MailMan and Logging
 
 `MailManOk::new` / `MailManErr::new` log as a side effect of construction
-(`share-lib/src/data_structure.rs`):
+(`crates/share-lib/src/data_structure.rs`):
 
 ```rust
-// share-lib/src/data_structure.rs
+// crates/share-lib/src/data_structure.rs
 pub fn new(code: u16, key: &'a str, error_obj: Option<T>, level: u8) -> Self {
     match level {
         0 => log_warn!("{}, {:?}", key, error_obj),
@@ -159,10 +159,10 @@ This case should be rewritten as `log_info!("Service: Login - login time, Line c
   All logging goes through the `log` facade plus `ShareLogger`; there are no
   structured fields or metrics collection. If `tracing` is introduced in the future,
   its compatibility with `ShareLogger` and the MailMan side effects must be evaluated first.
-- `ShareLogger`'s `flush` is a no-op (`share-lib/src/logger.rs:70`), so a process
+- `ShareLogger`'s `flush` is a no-op (`crates/share-lib/src/logger.rs:70`), so a process
   crash could theoretically lose lines not yet flushed to disk. This risk is accepted
   for now; no rework is planned.
-- `MailManOk::new` also logs its key at info level (`share-lib/src/data_structure.rs:14`),
+- `MailManOk::new` also logs its key at info level (`crates/share-lib/src/data_structure.rs:14`),
   meaning every successful response leaves one info line. This is existing behavior
   and will not change in this phase; when writing log-auditing scripts, distinguish
   MailMan key logs from business `log_info!` calls.

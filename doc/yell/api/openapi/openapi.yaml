@@ -13,7 +13,7 @@ servers:
 
 # 认证：除 /api/hey 与 /api/manage/refresh_master 外均需携带
 #   Authorization: Bearer <用户JWT>（回源 watchman 鉴权）或 uuid <subsys_uuid>（旧链路）
-# 见 share-lib/src/middleware/user_auth.rs；失败返回 401。
+# 见 crates/share-lib/src/middleware/user_auth.rs；失败返回 401。
 security:
   - subsystemUUIDAuth: []
 

@@ -9,14 +9,14 @@
 ## 日志设施
 
 facade 使用 `log` crate，实现是 share-lib 自研的 `ShareLogger`
-（`share-lib/src/logger.rs`）。它持有一个 `Arc<Mutex<File>>` 以追加模式写日志文件，
+（`crates/share-lib/src/logger.rs`）。它持有一个 `Arc<Mutex<File>>` 以追加模式写日志文件，
 同时用 `println!` 同步输出到控制台；每条日志的格式为
-`{rfc3339 时间戳} - {LEVEL} - {target} - {msg}`（`share-lib/src/logger.rs:53`）。
+`{rfc3339 时间戳} - {LEVEL} - {target} - {msg}`（`crates/share-lib/src/logger.rs:53`）。
 
 业务代码必须调用 share-lib 导出的宏，禁止直接使用 `println!`/`eprintln!` 记录业务日志：
 
 ```rust
-// share-lib/src/logger.rs
+// crates/share-lib/src/logger.rs
 #[macro_export]
 macro_rules! log_info {
     ($($arg:tt)*) => (info!($($arg)*));
@@ -26,7 +26,7 @@ macro_rules! log_info {
 
 注意：这些宏展开为不带路径的 `info!`/`warn!` 等，调用模块必须同时
 `use log::{info, warn, error, debug, trace};`（用到哪个导入哪个），
-参考 `share-lib/src/data_structure.rs:1-2` 的写法。
+参考 `crates/share-lib/src/data_structure.rs:1-2` 的写法。
 
 ✅ 推荐：
 
@@ -48,10 +48,10 @@ println!("user {} login ok", username); // 绕过日志级别控制，无法落�
 每个二进制 crate 必须在 `main` 函数开头、完成配置加载之后调用
 `logger::init_logger(log_path, log_level)`，两个参数来自 `GLOBAL_CONFIG`。
 `init_logger` 内部完成 `log::set_boxed_logger` 与 `log::set_max_level`，
-只能调用一次（重复调用会 panic）。参考 `watchman/src/main.rs:44-48`：
+只能调用一次（重复调用会 panic）。参考 `crates/watchman/src/main.rs:44-48`：
 
 ```rust
-// watchman/src/main.rs
+// crates/watchman/src/main.rs
 // init logger
 logger::init_logger(
     &server::GLOBAL_CONFIG.read().unwrap().log_path,
@@ -61,7 +61,7 @@ logger::init_logger(
 
 `log_path` 与 `log_level` 在各 crate 的 `*.template.toml` 中配置，
 `log_level` 取值为 `ERROR` / `WARN` / `INFO` / `DEBUG`（其余值按 `Trace` 处理，
-见 `share-lib/src/logger.rs:24-30`）。
+见 `crates/share-lib/src/logger.rs:24-30`）。
 
 ## 级别约定
 
@@ -79,10 +79,10 @@ logger::init_logger(
 
 HTTP 访问日志（请求方法、路径、状态码、耗时）统一由
 `actix_web::middleware::Logger` 输出，各 crate 在 `HttpServer` 构建处注册
-（见 `watchman/src/main.rs:91`）：
+（见 `crates/watchman/src/main.rs:91`）：
 
 ```rust
-// watchman/src/main.rs
+// crates/watchman/src/main.rs
 // wrap default logger
 .wrap(actix_web::middleware::Logger::default())
 ```
@@ -93,10 +93,10 @@ middleware 输出重复。handler 内只记录业务事件本身。
 ## MailMan 与日志的关系
 
 `MailManOk::new` / `MailManErr::new` 在构造时有记日志的副作用
-（`share-lib/src/data_structure.rs`）：
+（`crates/share-lib/src/data_structure.rs`）：
 
 ```rust
-// share-lib/src/data_structure.rs
+// crates/share-lib/src/data_structure.rs
 pub fn new(code: u16, key: &'a str, error_obj: Option<T>, level: u8) -> Self {
     match level {
         0 => log_warn!("{}, {:?}", key, error_obj),
@@ -129,7 +129,7 @@ let user = login(req, pool)?; // 或 match 后原样 return Err(e)
 ❌ 禁止：
 
 ```rust
-// watchman/src/service/account_service.rs 登录链的历史反例（已移除）
+// crates/watchman/src/service/account_service.rs 登录链的历史反例（已移除）
 Ok(msg) => {
     MailManOk::new(            // 构造后丢弃返回值，仅为触发其 info 日志副作用
         200,
@@ -146,8 +146,8 @@ Ok(msg) => {
 - 本仓库没有引入 `tracing`、`metrics`、`env_logger`、`log4rs`，
   全部日志走 `log` facade + `ShareLogger`，暂无结构化字段与指标采集能力；
   若未来引入 `tracing`，需先评估与 `ShareLogger` 及 MailMan 副作用的兼容方案。
-- `ShareLogger` 的 `flush` 是空实现（`share-lib/src/logger.rs:70`），
+- `ShareLogger` 的 `flush` 是空实现（`crates/share-lib/src/logger.rs:70`），
   进程崩溃时理论上可能丢失尚未刷盘的行；当前接受此风险，暂不改造。
-- `MailManOk::new` 也会以 info 级别记录 key（`share-lib/src/data_structure.rs:14`），
+- `MailManOk::new` 也会以 info 级别记录 key（`crates/share-lib/src/data_structure.rs:14`），
   即每个成功响应都会留下一条 info 日志，这是既有行为，本期不改动；
   编写日志审查脚本时注意区分 MailMan 产生的 key 日志与业务 `log_info!`。

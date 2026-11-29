@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This document defines the coding rules for the kernel_master_ws repository,
+This document defines the coding rules for the C.L.A.S.P. repository,
 for both project developers and AI coding assistants.
 Its goal is to keep the 9 crates consistent in formatting, dependency management,
 and error handling, reducing review and maintenance cost.
@@ -34,7 +34,7 @@ in `[workspace.dependencies]` of the root `Cargo.toml`. Member crates must inher
 them with `xxx.workspace = true`; no version number may appear in any member
 crate's `Cargo.toml`.
 
-✅ Correct (`watchman/Cargo.toml`):
+✅ Correct (`crates/watchman/Cargo.toml`):
 
 ```toml
 [dependencies]
@@ -70,7 +70,7 @@ On paths where failure means the process cannot run at all — the startup phase
 `main.rs` and configuration loading (`GLOBAL_CONFIG::reload`) — `expect` /
 `panic!` are allowed so problems surface as early as possible.
 
-✅ Allowed (`watchman/src/main.rs`):
+✅ Allowed (`crates/watchman/src/main.rs`):
 
 ```rust
 match server::GLOBAL_CONFIG.write().unwrap().reload() {
@@ -94,7 +94,7 @@ On request-handling paths (`api/`, `service/`, `model/`), bare `unwrap()` /
 worker's request processing. Errors must be converted into `MailManErr` and mapped
 to HTTP responses via `MailManErrResponser` (see `doc/error_handling-EN.md`).
 
-✅ Correct (`watchman/src/service/account_service.rs`):
+✅ Correct (`crates/watchman/src/service/account_service.rs`):
 
 ```rust
 pub fn new_user<'a>(
@@ -111,7 +111,7 @@ pub fn new_user<'a>(
 }
 ```
 
-❌ Forbidden (bare unwrap on a request path, `watchman/src/middleware/auth_middleware.rs:381`):
+❌ Forbidden (bare unwrap on a request path, `crates/watchman/src/middleware/auth_middleware.rs:381`):
 
 ```rust
 let user = UserModel::get_user_by_username(&username, &mut conn).unwrap();
@@ -187,16 +187,16 @@ legacy status pending convergence, not examples to follow:
   baseline is cleared, enabling `-D warnings` in CI can be considered.
 - **`pool.get().unwrap()` in middleware / services**: a failed pool checkout panics
   on the request path, violating the rule in section 3, but it is widespread today,
-  e.g. `watchman/src/middleware/auth_middleware.rs` (around lines 140,
-  146, 151, 157, 167, 365, 486) and `watchman/src/service/account_service.rs`,
+  e.g. `crates/watchman/src/middleware/auth_middleware.rs` (around lines 140,
+  146, 151, 157, 167, 365, 486) and `crates/watchman/src/service/account_service.rs`,
   `access_service.rs`, among others. This is legacy debt to be gradually converted
   to `MailManErr` returns; new code must not copy this pattern.
 - **Per-field `expect` in `config/server.rs`**: e.g.
   `.expect("Config path server_config:log_path (string) not found")` in
-  `watchman/src/config/server.rs`. Because `reload()` serves both startup
+  `crates/watchman/src/config/server.rs`. Because `reload()` serves both startup
   and the `/api/reload` hot-reload endpoint (a request path), it does not strictly
   fit the boundary in section 3; it is a pending item and stays as-is for now.
-- **Existing commented-out code**: `watchman/src/main.rs` and
-  `watchman/src/config/server.rs` still contain commented-out fields and
+- **Existing commented-out code**: `crates/watchman/src/main.rs` and
+  `crates/watchman/src/config/server.rs` still contain commented-out fields and
   logic (e.g. the `pub_key_path` / `pri_key_path` lines), left over from a key-scheme
   transition, pending cleanup.

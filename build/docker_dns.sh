@@ -2,7 +2,7 @@
 # 根据当前运行的容器，生成 /etc/hosts 可解析的条目
 
 HOSTS_FILE="/etc/hosts"
-DOCKER_NETWORK="kernel_master_ws_default"
+DOCKER_NETWORK="clasp_default"
 MARKER_BEGIN="# >>> Docker containers >>>"
 MARKER_END="# <<< Docker containers <<<"
 

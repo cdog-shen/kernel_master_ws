@@ -88,7 +88,7 @@
 各 crate 的 auth_middleware 已分化（uuid 校验细节各异），本次收敛为 share-lib
 单一实现（feature `web` + `http`），替换各 crate 本地文件：
 
-中间件逻辑（`share-lib/src/middleware/user_auth.rs`，新增）：
+中间件逻辑（`crates/share-lib/src/middleware/user_auth.rs`，新增）：
 
 1. OPTIONS 与 `authenticate_bypass` 白名单放行（沿用现有语义）
 2. 取 `Authorization` header：
@@ -122,7 +122,7 @@ http_client 全局超时连接 3s/整体 5s，超时按 503 处理。
 1. ✅ **watchman**（已完成）：抽取 `auth_service::verify` + 新增 `/api/auth/verify` 接口；
    存量行为不变
 2. ✅ **share-lib**（已完成）：新增统一鉴权中间件（Bearer 回源 + uuid 旧分支），
-   见 `share-lib/src/middleware/user_auth.rs`
+   见 `crates/share-lib/src/middleware/user_auth.rs`
 3. ✅ **子系统逐个接入**（已完成）：cmdb / cloud-api / jc-commander / yell / file-agent
    均已换用 share-lib 中间件并接入 `individual` feature，file-agent 借机启用鉴权；
    新旧链路并存
@@ -185,11 +185,11 @@ cargo build -p cmdb-sqlx-dyn --features individual     # SQLx 独立模式：无
 
 ## 10. 实施偏差记录（实施时补充，与上文设计稿的差异如实记录）
 
-- **verify 路由的精确挂法**：`/api/auth/verify` 注册为 `/api` scope **之前**的独立
-  精确 resource（`web::resource("/api/auth/verify")`，见
-  `watchman/src/config/app.rs:15`），而非挂在 scope 内。原因：actix 路由按注册
-  顺序命中，`/api` scope 前缀命中后内部失配不会回退到同级条目；且该端点自带子系统
-  uuid 调用方认证，不能经过 scope 上挂的 `JwtAuth`/`PermissionCheck`。
+- **verify 路由的当前挂法（后续修订）**：`/api/auth/verify` 现在注册在 `/api` scope
+  内的 `/auth` 子 scope 中（见 `crates/watchman/src/config/app.rs`）。scope 级 `JwtAuth`
+  验证用户 Bearer JWT 并注入 uid；`PermissionCheck` 通过 `permit_bypass` 跳过端点自身的
+  权限判定，再由 handler 校验子系统 name/uuid，并对 body 中的目标 path/method 鉴权。
+  早期“独立挂在 `/api` scope 之前、自带 uuid 调用方认证”的实施记录已被此方案取代。
 - **auth_service 拆分粒度**：实际抽取为 `authenticate`（token 认证）/`authorize`
   （权限判定）/`verify`（编排入口）三段，中间件与 verify 接口共用同一实现，比设计稿的
   单函数更细。

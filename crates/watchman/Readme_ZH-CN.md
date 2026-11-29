@@ -1,9 +1,8 @@
-<!-- filepath: /Users/cdog/Desktop/Projects/rs_ws/kernel_master_ws/watchman/Readme_ZH-CN.md -->
 # Watchman
 
-watchman 是整个 Kernel master 项目的 IAM 和调度服务.
+watchman 是 C.L.A.S.P.（Composable Logic Automation with Scriptable Plugins）的 IAM 和调度服务。
 
-它应该是 Kernel master 组件中第一个启动的服务.
+它应该是第一个启动的 C.L.A.S.P. 组件。
 
 ## 认证模型
 
@@ -31,7 +30,7 @@ watchman 是整个 Kernel master 项目的 IAM 和调度服务.
 
 ```sh
 DATABASE_URL="postgres://postgres:password@localhost:5432/watch_man" \
-  diesel migration run --migration-dir watchman/migrations
+  diesel migration run --migration-dir crates/watchman/migrations
 ```
 
 ## 代码规则
