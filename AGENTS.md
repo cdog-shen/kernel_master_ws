@@ -22,7 +22,7 @@ C.L.A.S.P.（Composable Logic Automation with Scriptable Plugins）是一个 Rus
 | `share-lib` | 公共库：cfg_reader / data_structure / logger / err_mapping | — | 库 crate，无二进制 |
 | `watchman` | IAM、鉴权、子系统调度 | 8000 | DB/LDAP 认证；骨架最完整的参考实现 |
 | `cmdb-diesel-orm` | Diesel ORM 版配置管理数据库（CMDB） | 9001 | model 按子系统分目录；有 `full-schema` feature |
-| `cmdb-sqlx-dyn` | SQLx 动态 CMDB 实验路线 | 9006 | 当前为初始化骨架；路由 → api → service → model，SQLx 查询仅在 model |
+| `cmdb-sqlx-dyn` | SQLx 动态 CMDB 实验路线 | 9006 | 受控动态模型、显式运行时 migration 与通用 CRUD；路由 → api → service → model，SQLx 查询仅在 model |
 | `cloud-api` | 云资产权限管理与调用 | 9002 | |
 | `jc-commander` | Job-Center 调度端 | 9003 | RabbitMQ(lapin) + tokio |
 | `jc-worker` | Job-Center 执行端 | — | 纯 MQ 消费者，无 actix/diesel |
@@ -98,8 +98,9 @@ cargo check -p cmdb-sqlx-dyn --features individual
 5. **依赖版本只在根 `Cargo.toml` 改**，成员 crate 不得写版本号。
 6. **提交前跑 `build/fmt_all_ws.sh -- --check` 和 `build/clippy_all_ws.sh`**。
 7. Diesel crate 的数据库迁移用 diesel CLI 手工执行（`migrations/` 目录），每个迁移必须有
-   `up.sql` 和 `down.sql`；cmdb-sqlx-dyn 当前不创建迁移，后续固定迁移与动态 migration
-   另行区分管理，服务启动时同样不得自动执行。
+   `up.sql` 和 `down.sql`；SQLx crate 的固定迁移使用 SQLx reversible migration 的
+   `*.up.sql` / `*.down.sql` 文件对并由 SQLx CLI 手工执行。cmdb-sqlx-dyn 的用户动态
+   migration 独立存储在元数据表中，必须显式 apply；服务启动与热重载均不得自动执行迁移。
 8. 本期规约：暂不补单测；格式化已完成一次性格式化（`cargo fmt --all`）。
 
 ## 文档索引（doc/）

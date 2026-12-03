@@ -94,7 +94,7 @@ Diesel 表定义集中在 `model/schema.rs`（diesel CLI 生成），禁止手�
 
 ### 数据库迁移（决策）
 
-迁移文件放在各 crate 的 `migrations/` 目录，每个迁移必须同时提供 `up.sql` 与 `down.sql`。Diesel crate 的固定迁移一律使用 diesel CLI 手工执行（`diesel migration run`）；SQLx crate 的固定迁移使用其对应工具链手工执行，用户动态模型的 migration 必须独立设计与记录，不能与固定迁移混放。服务启动时均不自动执行迁移，避免并发与权限风险。`diesel_migrations` 依赖虽已声明但当前未使用，仍予保留——作为将来 embed 迁移的预备，且移除它不改变任何行为。
+迁移文件放在各 crate 的 `migrations/` 目录。Diesel crate 的固定迁移按目录同时提供 `up.sql` 与 `down.sql`，一律使用 diesel CLI 手工执行（`diesel migration run`）；SQLx crate 的固定迁移使用 SQLx reversible migration 的 `*.up.sql` / `*.down.sql` 文件对，由 SQLx CLI 手工执行。用户动态模型的 migration 必须独立设计与记录，不能与固定迁移混放；cmdb-sqlx-dyn 将其保存在元数据表中，通过独立接口显式 apply，并记录定义快照、up/down SQL、状态和失败原因。服务启动与热重载时均不自动执行迁移，避免并发与权限风险。`diesel_migrations` 依赖虽已声明但当前未使用，仍予保留——作为将来 embed 迁移的预备，且移除它不改变任何行为。
 
 ### 清洗层的职责划分
 
@@ -180,7 +180,7 @@ middleware、调度器等组件横切在 `api` → `service` → `model` 三层�
 - **file-agent**：无数据库，`main.rs` 中 `mod model;` 整体注释掉，无 r2d2 池；multipart 上传逻辑在 `service/file_manage.rs`，文件系统原语收敛在 `infra/file_op.rs`。
 - **yell**：业务层为单数目录 `service/`（原复数 `services/` 已消除），只承载编排逻辑；`service/channel.rs` 定义所有渠道必须实现的 `Channel` trait（`channel_type` / `preflight` / `render` / `send`）与统一发送骨架 `deliver_template`（含 `create_record` / `update_record` / `resolve_config`），`service/notification_router.rs` 的 `NotificationRouter` 统一注册与分发渠道。渠道外呼实现（原子操作）已迁入 `infra/`，按渠道分目录（`bark/`、`gotify/`、`mail/`、`teams/`、`teams_hook/`、`webhook/`），只保留"校验/外呼"职责。
 - **cmdb-diesel-orm**：`model/` 与 `service/` 先按子系统（`km/`、`cloudserver/`、`yell/` 等）再分一层目录，如 `crates/cmdb-diesel-orm/src/model/km/cloud_account.rs`。
-- **cmdb-sqlx-dyn**：使用 SQLx `PgPool`，无 Diesel `schema.rs`；`main.rs` 只负责启动与连接池注入，路由集中在 `config/app.rs`，API 只处理 HTTP，service 负责编排与 MailMan 错误翻译，SQLx 查询只在 `model/`。当前以 `health_service` → `model/health.rs` 的 `SELECT 1` 作为最小分层纵向切片。
+- **cmdb-sqlx-dyn**：使用 SQLx `PgPool`，无 Diesel `schema.rs`；`main.rs` 只负责启动与连接池注入，路由集中在 `config/app.rs`，API 只处理 HTTP，service 负责编排、事务与 MailMan 错误翻译，SQLx 查询只在 `model/`。动态模型定义保存在 `cmdb_meta`，业务表限定在 `cmdb_data`；运行时 migration 必须显式 apply，DDL 与模型版本在同一事务提交，动态 CRUD 只访问已激活模型且所有值使用参数绑定。
 - **jc-commander**：额外有 `util/scheduler.rs`（调度器），属 crate 私有组件，不算骨架变体。
 
 ## 新 crate 接入清单

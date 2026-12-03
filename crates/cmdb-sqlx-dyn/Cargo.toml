@@ -17,6 +17,7 @@ actix-cors.workspace = true
 futures.workspace = true
 sqlx.workspace = true
 serde.workspace = true
+serde_derive.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
 share-lib = { workspace = true, features = ["web", "http"] }
