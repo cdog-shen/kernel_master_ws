@@ -11,6 +11,7 @@ import {
   TimePicker,
 } from 'antd';
 import type { ReactNode } from 'react';
+import { useI18n } from '@/i18n/context';
 import type { ProColumn } from './types';
 
 /**
@@ -88,6 +89,7 @@ registerFieldType('checkbox', {
  * 值的 对象↔数组 双向转换由 FormModal 统一处理(见 keyValue.ts)。
  */
 function KeyValueListField({ column }: FieldRenderContext) {
+  const { t } = useI18n();
   const name = column.dataIndex as string;
   return (
     <Form.Item
@@ -102,13 +104,13 @@ function KeyValueListField({ column }: FieldRenderContext) {
                 <Form.Item
                   {...rest}
                   name={[fieldName, 'key']}
-                  rules={[{ required: true, message: '请输入键名' }]}
+                  rules={[{ required: true, message: t('schema.keyRequired') }]}
                   className="!mb-0 flex-1"
                 >
-                  <Input placeholder="键名" />
+                  <Input placeholder={t('schema.key')} />
                 </Form.Item>
                 <Form.Item {...rest} name={[fieldName, 'value']} className="!mb-0 flex-[2]">
-                  <Input placeholder="值" />
+                  <Input placeholder={t('schema.value')} />
                 </Form.Item>
                 <Button
                   type="text"
@@ -116,12 +118,12 @@ function KeyValueListField({ column }: FieldRenderContext) {
                   onClick={() => remove(fieldName)}
                   disabled={fields.length === 1}
                 >
-                  删除
+                  {t('common.delete')}
                 </Button>
               </div>
             ))}
             <Button type="dashed" onClick={() => add()} block>
-              添加键值对
+              {t('schema.addKeyValue')}
             </Button>
           </>
         )}

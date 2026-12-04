@@ -1,4 +1,5 @@
 import { appConfig } from '@/app.config';
+import { message } from '@/i18n/error';
 import { cmdbClient, jobCenterClient } from './client';
 import { ApiError } from './core';
 import { normalizeLighthouse } from './lighthouseView';
@@ -22,7 +23,7 @@ export async function submitLighthouseSync(signal: AbortSignal): Promise<string>
   });
   const id = unwrapMailMan(data);
   if (typeof id !== 'string' || !id.trim() || /\s/.test(id))
-    throw new ApiError(0, 'invalid_response', '未收到有效任务 ID，提交结果未确认');
+    throw new ApiError(0, 'invalid_response', message('error.missingTaskId'));
   return id;
 }
 

@@ -1,5 +1,6 @@
 import { StyleProvider } from '@ant-design/cssinjs';
 import { App as AntdApp, ConfigProvider } from 'antd';
+import enUS from 'antd/locale/en_US';
 import zhCN from 'antd/locale/zh_CN';
 import {
   createContext,
@@ -10,6 +11,7 @@ import {
   type PropsWithChildren,
 } from 'react';
 import { appConfig, storageKey } from '@/app.config';
+import { useI18n } from '@/i18n/context';
 import { getThemeConfig } from '@/theme/themeConfig';
 
 export type ThemeMode = 'light' | 'dark' | 'auto';
@@ -33,6 +35,7 @@ function systemPrefersDark(): boolean {
 }
 
 export function ThemeProvider({ children }: PropsWithChildren) {
+  const { locale } = useI18n();
   const [mode, setModeState] = useState<ThemeMode>(readStoredMode);
   const [systemDark, setSystemDark] = useState<boolean>(systemPrefersDark);
 
@@ -62,7 +65,10 @@ export function ThemeProvider({ children }: PropsWithChildren) {
     <ThemeContext.Provider value={value}>
       {/* layer: AntD 组件样式包进 @layer antd, 让 Tailwind utilities(后声明的层)能覆盖组件内建样式 */}
       <StyleProvider layer>
-        <ConfigProvider locale={zhCN} theme={getThemeConfig(resolvedMode)}>
+        <ConfigProvider
+          locale={locale === 'zh-CN' ? zhCN : enUS}
+          theme={getThemeConfig(resolvedMode)}
+        >
           <AntdApp>{children}</AntdApp>
         </ConfigProvider>
       </StyleProvider>

@@ -1,4 +1,5 @@
 import { appConfig } from '@/app.config';
+import { createTranslator, type MessageKey } from '@/i18n';
 import { getApiRoot, type ServiceName } from '../environment';
 import type { JobLog } from '../types';
 import { DEMO_PASSWORD, DEMO_TOKEN, DEMO_USERNAME, demoUser } from './account';
@@ -28,8 +29,10 @@ function ok<T>(key: string, data: T): Response {
   return Response.json({ code: 200, key, data });
 }
 
-function fail(status: number, key: string, msg: string): Response {
-  return Response.json({ code: status, key, msg }, { status });
+const defaultText = createTranslator(appConfig.i18n.defaultLocale);
+
+function fail(status: number, key: Extract<MessageKey, `demo.${string}`>): Response {
+  return Response.json({ code: status, key, msg: defaultText(key) }, { status });
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -52,11 +55,11 @@ async function jobResponse(input: Request, endpoint: string): Promise<Response |
     case 'POST /cron/get':
       return (await readBody(input))
         ? ok('Demo cron list', cronJobs)
-        : fail(400, 'Bad Request', '定时任务查询参数无效');
+        : fail(400, 'demo.invalidCronQuery');
     case 'POST /script/async': {
       const body = await readBody(input);
       if (body?.script !== appConfig.lighthouse.script || !isObject(body.params)) {
-        return fail(400, 'Bad Request', '演示模式仅支持 LightHouse 模拟任务');
+        return fail(400, 'demo.invalidSync');
       }
       latestJob = {
         id: `demo-lighthouse-${++jobSequence}`,
@@ -76,7 +79,7 @@ async function jobResponse(input: Request, endpoint: string): Promise<Response |
     case 'POST /log/get': {
       const body = await readBody(input);
       if (typeof body?.id !== 'string' || !body.id) {
-        return fail(400, 'Bad Request', '缺少演示任务 ID');
+        return fail(400, 'demo.missingLogId');
       }
       if (latestJob?.id !== body.id) return ok('Demo job log', []);
       const snapshot = latestJob;
@@ -103,27 +106,27 @@ export async function demoFetch(input: Request, service: ServiceName): Promise<R
   const url = new URL(input.url);
   const prefix = root.pathname.replace(/\/+$/, '');
   if (url.origin !== root.origin || !url.pathname.startsWith(`${prefix}/`)) {
-    return fail(404, 'Not Found', '演示模式未提供此接口');
+    return fail(404, 'demo.unknownEndpoint');
   }
   const endpoint = `${input.method} ${url.pathname.slice(prefix.length)}`;
 
   if (service === 'watchman' && endpoint === 'POST /auth/login') {
     const body = await readBody(input);
     if (body?.username !== DEMO_USERNAME || body.passwd !== DEMO_PASSWORD) {
-      return fail(401, 'Unauthorized', '请使用演示账号登录');
+      return fail(401, 'demo.useDemoAccount');
     }
     return ok('Demo login', { uid: demoUser.id, token: DEMO_TOKEN, token_type: 'Bearer' });
   }
 
   if (input.headers.get('Authorization') !== `Bearer ${DEMO_TOKEN}`) {
-    return fail(401, 'Unauthorized', '演示会话已失效，请重新登录');
+    return fail(401, 'demo.sessionExpired');
   }
   if (service === 'watchman' && endpoint === `GET /auth/me/${demoUser.id}`) {
     return ok('Demo current user', profile);
   }
   if (service === 'watchman' && endpoint === 'POST /auth/logout') {
     const body = await readBody(input);
-    if (body?.username !== DEMO_USERNAME) return fail(400, 'Bad Request', '演示用户不匹配');
+    if (body?.username !== DEMO_USERNAME) return fail(400, 'demo.userMismatch');
     return ok('Demo logout', null);
   }
   if (service === 'watchman') {
@@ -136,7 +139,7 @@ export async function demoFetch(input: Request, service: ServiceName): Promise<R
   if (service === 'cmdb' && endpoint === 'POST /table/query') {
     const body = await readBody(input);
     if (body?.table !== 'lighthouse' || !isObject(body.query)) {
-      return fail(400, 'Bad Request', '演示模式仅支持 LightHouse 实例查询');
+      return fail(400, 'demo.invalidInstanceQuery');
     }
     return ok('Demo Lighthouse instances', instances);
   }
@@ -144,5 +147,5 @@ export async function demoFetch(input: Request, service: ServiceName): Promise<R
     const response = await jobResponse(input, endpoint);
     if (response) return response;
   }
-  return fail(404, 'Not Found', '演示模式未提供此接口');
+  return fail(404, 'demo.unknownEndpoint');
 }

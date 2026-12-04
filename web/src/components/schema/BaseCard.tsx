@@ -1,6 +1,7 @@
 import { Button, Card, Divider, Flex, Popconfirm, Space, Tag, Typography } from 'antd';
 import type { ButtonType } from 'antd/es/button';
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useI18n } from '@/i18n/context';
 import { formatValue } from './render';
 import { toCardFields, type ProColumn } from './types';
 
@@ -47,6 +48,7 @@ const DEFAULT_STATUS_COLORS: Record<string, string> = {
 };
 
 function ActionButton<T>({ action, record }: { action: CardAction<T>; record?: T }) {
+  const { t } = useI18n();
   const [running, setRunning] = useState(false);
 
   const run = async () => {
@@ -82,8 +84,8 @@ function ActionButton<T>({ action, record }: { action: CardAction<T>; record?: T
       <span onClick={(e) => e.stopPropagation()}>
         <Popconfirm
           title={action.confirm}
-          okText="确认"
-          cancelText="取消"
+          okText={t('common.confirm')}
+          cancelText={t('common.cancel')}
           onConfirm={() => void run()}
         >
           {button}
@@ -110,6 +112,7 @@ export function BaseCard<T>({
   size = 'medium',
   style,
 }: BaseCardProps<T>) {
+  const { t } = useI18n();
   const visibleActions = (actions ?? []).filter((a) => !a.hidden);
   const hasFooter = !!footer || visibleActions.length > 0;
   const cardFields = columns ? toCardFields(columns) : [];
@@ -142,7 +145,7 @@ export function BaseCard<T>({
           {cardFields.map((col) => (
             <Flex key={col.dataIndex} justify="space-between" align="center" className="w-full">
               <Typography.Text type="secondary">{col.title as ReactNode}</Typography.Text>
-              <Typography.Text>{formatValue(col, record[col.dataIndex])}</Typography.Text>
+              <Typography.Text>{formatValue(col, record[col.dataIndex], t)}</Typography.Text>
             </Flex>
           ))}
         </Flex>

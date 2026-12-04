@@ -11,6 +11,7 @@ import {
   type SyncStats,
 } from '@/api/lighthouseState';
 import { getSession, getSessionRevision, subscribeSession } from '@/api/session';
+import type { MessageKey } from '@/i18n';
 
 interface TrackedTask {
   id: string;
@@ -42,7 +43,7 @@ export function useLighthouseSync() {
   const sessionRevision = getSessionRevision();
   const [task, setTask] = useState<TrackedTask | null>(null);
   const [state, setState] = useState<LighthouseSyncState>('idle');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<{ key: MessageKey; error?: Error } | null>(null);
   const [stats, setStats] = useState<SyncStats | null>(null);
   const stateRef = useRef<LighthouseSyncState>('idle');
   const generation = useRef(0);
@@ -64,10 +65,15 @@ export function useLighthouseSync() {
     retry: false,
   });
   const transition = useCallback(
-    (next: LighthouseSyncState, message: string, nextStats: SyncStats | null = null) => {
+    (
+      next: LighthouseSyncState,
+      key: MessageKey | null,
+      nextStats: SyncStats | null = null,
+      error?: Error,
+    ) => {
       stateRef.current = next;
       setState(next);
-      setFeedback(message);
+      setFeedback(key ? { key, error } : null);
       setStats(nextStats);
       if (next !== 'running') active.current = false;
     },
@@ -79,7 +85,7 @@ export function useLighthouseSync() {
     pendingSubmit.current?.abort();
     taskToken.current = null;
     setTask(null);
-    transition('idle', '');
+    transition('idle', null);
     reset();
     return () => {
       generation.current += 1;
@@ -148,10 +154,7 @@ export function useLighthouseSync() {
         timer = window.setTimeout(expire, appConfig.lighthouse.pollingMs);
         return;
       }
-      transition(
-        'tracking-timeout',
-        '自动跟踪已超时，任务可能仍在后台运行。请保留任务 ID，核实作业日志后再操作。',
-      );
+      transition('tracking-timeout', 'lighthouse.trackingExpired');
       void queryClient.cancelQueries({ queryKey: logKey(task), exact: true });
     };
     let timer = window.setTimeout(
@@ -164,25 +167,22 @@ export function useLighthouseSync() {
   useEffect(() => {
     if (!task || !ownsTask || stateRef.current !== 'running') return;
     if (logs.error instanceof ApiError && [400, 403, 404].includes(logs.error.status)) {
-      transition(
-        'tracking-error',
-        '无法读取任务日志，不能确认执行结果；任务可能仍在运行，请依据任务 ID 排查。',
-      );
+      transition('tracking-error', 'lighthouse.logDenied');
       return;
     }
     if (!logs.data) return;
     const matches = logs.data.filter((log) => log.id === task.id);
     if (!matches.length && !logs.data.length) return;
     if (matches.length !== 1) {
-      transition('tracking-error', '返回日志与任务 ID 不一致，不能确认同步结果。');
+      transition('tracking-error', 'lighthouse.logMismatch');
       return;
     }
     if (trackingExpired(task.startedAt, Date.now(), appConfig.lighthouse.trackingTimeoutMs)) {
-      transition('tracking-timeout', '自动跟踪已超时，任务可能仍在后台运行，请保留任务 ID。');
+      transition('tracking-timeout', 'lighthouse.trackingExpired');
       return;
     }
     const result = evaluateLighthouseLog(matches[0], appConfig.lighthouse.script);
-    transition(result.state, result.message, result.stats ?? null);
+    transition(result.state, result.messageKey, result.stats ?? null);
     if (result.state === 'succeeded') {
       void queryClient.invalidateQueries({
         queryKey: [
@@ -210,7 +210,7 @@ export function useLighthouseSync() {
     pendingSubmit.current = controller;
     taskToken.current = null;
     setTask(null);
-    transition('idle', '正在提交同步请求，尚未确认投递。');
+    transition('idle', 'lighthouse.submitPending');
     active.current = true;
     const current = () =>
       generation.current === sequence &&
@@ -235,7 +235,7 @@ export function useLighthouseSync() {
       queryClient.removeQueries({ queryKey: logKey(nextTask), exact: true });
       taskToken.current = owner.token;
       setTask(nextTask);
-      transition('running', '任务已投递，等待后台执行；投递成功不代表业务同步成功。');
+      transition('running', 'lighthouse.submitAccepted');
     } catch (error) {
       if (!current()) return;
       const uncertain =
@@ -245,11 +245,9 @@ export function useLighthouseSync() {
         error.status >= 500;
       transition(
         uncertain ? 'submission-unknown' : 'failed',
-        uncertain
-          ? '提交结果未确认，任务可能已投递。请先核实作业日志，避免重复或并发同步。'
-          : error instanceof Error
-            ? `同步请求被拒绝或未发出：${error.message}`
-            : '同步请求失败',
+        uncertain ? 'lighthouse.submitUnconfirmed' : 'lighthouse.submitFailed',
+        null,
+        error instanceof Error && !uncertain ? error : undefined,
       );
     } finally {
       window.clearTimeout(timeout);
@@ -258,15 +256,13 @@ export function useLighthouseSync() {
     }
   }, [mutateAsync, queryClient, transition]);
 
-  const message =
-    ownsTask && state === 'running' && logs.error
-      ? '暂时无法读取任务状态，仍会继续尝试跟踪；不能据此确认执行失败。'
-      : feedback;
+  const feedbackMessage: typeof feedback =
+    ownsTask && state === 'running' && logs.error ? { key: 'lighthouse.logUnavailable' } : feedback;
   return {
     start,
     taskId: ownsTask ? (task?.id ?? null) : null,
     state,
-    feedback: message,
+    feedback: feedbackMessage,
     stats,
     isRunning: isPending || (ownsTask && state === 'running'),
   };

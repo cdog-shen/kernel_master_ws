@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
+import { LocalizedError, message } from '@/i18n/error';
 import { ApiError } from './core';
 import {
   environmentKey,
@@ -39,7 +40,15 @@ export function useResourceQuery<T>(
           (error instanceof Error && error.name === 'AbortError')
         )
           throw error;
-        throw new ApiError(0, 'request_error', error instanceof Error ? error.message : '请求失败');
+        throw new ApiError(
+          0,
+          'request_error',
+          error instanceof LocalizedError
+            ? error.text
+            : error instanceof Error
+              ? error.message
+              : message('error.request'),
+        );
       }
     },
   });

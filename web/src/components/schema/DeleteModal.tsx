@@ -1,5 +1,6 @@
 import { Descriptions, Modal } from 'antd';
 import { useState, type ReactNode } from 'react';
+import { useI18n } from '@/i18n/context';
 import { formatValue } from './render';
 import { toDetailFields, type ProColumn } from './types';
 
@@ -16,12 +17,13 @@ export interface DeleteModalProps<T> {
 /** 删除确认: Descriptions 回显(antd v6 items API) + 危险按钮确认 */
 export function DeleteModal<T>({
   open,
-  title = '删除确认',
+  title,
   record,
   columns,
   onCancel,
   onConfirm,
 }: DeleteModalProps<T>) {
+  const { t } = useI18n();
   const [confirming, setConfirming] = useState(false);
 
   const handleOk = async () => {
@@ -37,15 +39,15 @@ export function DeleteModal<T>({
   return (
     <Modal
       open={open}
-      title={title}
-      okText="删除"
+      title={title ?? t('schema.deleteTitle')}
+      okText={t('common.delete')}
       okType="danger"
-      cancelText="取消"
+      cancelText={t('common.cancel')}
       confirmLoading={confirming}
       onOk={() => void handleOk()}
       onCancel={onCancel}
     >
-      <p className="mb-4">确定要删除以下记录吗?</p>
+      <p className="mb-4">{t('schema.deletePrompt')}</p>
       {record && (
         <Descriptions
           column={1}
@@ -54,7 +56,7 @@ export function DeleteModal<T>({
           items={toDetailFields(columns).map((col) => ({
             key: col.dataIndex,
             label: col.title as ReactNode,
-            children: formatValue(col, record[col.dataIndex]),
+            children: formatValue(col, record[col.dataIndex], t),
           }))}
         />
       )}

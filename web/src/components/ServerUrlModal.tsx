@@ -7,6 +7,9 @@ import {
   type BackendProfile,
   type ServiceName,
 } from '@/api/environment';
+import { useI18n } from '@/i18n/context';
+import { formatError, LocalizedError, message } from '@/i18n/error';
+import { useLocaleValidation } from '@/i18n/form';
 
 const LABELS: Record<ServiceName, string> = {
   watchman: 'Watchman',
@@ -24,9 +27,11 @@ export interface ServerUrlModalProps {
 }
 
 export function ServerUrlModal({ open, profile, onCancel, onSaved }: ServerUrlModalProps) {
+  const { t } = useI18n();
   const [form] = Form.useForm<FormValues>();
+  useLocaleValidation(form, open && !__CLASP_DEMO_MODE__);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Error | null>(null);
   const [editing, setEditing] = useState(getEnvironment);
   const pending = useRef<AbortController | null>(null);
 
@@ -68,18 +73,21 @@ export function ServerUrlModal({ open, profile, onCancel, onSaved }: ServerUrlMo
           credentials: 'omit',
           redirect: 'error',
         });
-        if (!response.ok) throw new Error(`Watchman 健康检查未通过 (HTTP ${response.status})`);
+        if (!response.ok)
+          throw new LocalizedError(
+            message('backend.probeFailed', { status: String(response.status) }),
+          );
       }
-      if (controller.signal.aborted) throw new Error('健康检查超时，请检查服务地址');
+      controller.signal.throwIfAborted();
       await onSaved(next);
       onCancel();
     } catch (cause) {
       setError(
         controller.signal.aborted
-          ? '健康检查已取消或超时'
+          ? new LocalizedError(message('backend.probeAborted'))
           : cause instanceof Error
-            ? cause.message
-            : '保存失败',
+            ? cause
+            : new LocalizedError(message('backend.saveFailed')),
       );
     } finally {
       clearTimeout(timer);
@@ -91,22 +99,19 @@ export function ServerUrlModal({ open, profile, onCancel, onSaved }: ServerUrlMo
   return (
     <Modal
       open={open && !__CLASP_DEMO_MODE__}
-      title="配置后端环境"
+      title={t('backend.configureTitle')}
       footer={null}
       onCancel={() => {
         pending.current?.abort();
         onCancel();
       }}
     >
-      <Typography.Paragraph type="secondary">
-        API
-        地址独立于前端部署路径。更换环境会退出当前会话；仅填写你信任的地址。留空的子系统将显示未配置，不会沿用旧环境。
-      </Typography.Paragraph>
+      <Typography.Paragraph type="secondary">{t('backend.configurationNote')}</Typography.Paragraph>
       <Form form={form} layout="vertical" onFinish={(values) => void submit(values)}>
         <Form.Item
           name="name"
-          label="环境名称"
-          rules={[{ required: true, whitespace: true, message: '请输入名称' }]}
+          label={t('backend.name')}
+          rules={[{ required: true, whitespace: true, message: t('backend.nameRequired') }]}
         >
           <Input maxLength={64} />
         </Form.Item>
@@ -114,16 +119,14 @@ export function ServerUrlModal({ open, profile, onCancel, onSaved }: ServerUrlMo
           <Form.Item
             key={service}
             name={service}
-            label={`${LABELS[service]} API 根`}
+            label={t('backend.apiRoot', { service: LABELS[service] })}
             rules={[
-              { required: service === 'watchman', message: '请输入 Watchman API 地址' },
+              { required: service === 'watchman', message: t('backend.watchmanRequired') },
               {
                 validator: (_, value?: string) =>
                   validateApiRoot(value?.trim() ?? '', service !== 'watchman')
                     ? Promise.resolve()
-                    : Promise.reject(
-                        new Error('请输入同源绝对路径或 HTTPS 地址，仅本地联调允许 HTTP'),
-                      ),
+                    : Promise.reject(new Error(t('backend.invalidRoot'))),
               },
             ]}
           >
@@ -132,11 +135,11 @@ export function ServerUrlModal({ open, profile, onCancel, onSaved }: ServerUrlMo
         ))}
         {error && (
           <Typography.Paragraph type="danger" role="alert">
-            {error}
+            {formatError(t, error, 'backend.saveFailed')}
           </Typography.Paragraph>
         )}
         <Button type="primary" htmlType="submit" block loading={saving}>
-          保存并重新登录
+          {t('backend.saveAndLogin')}
         </Button>
       </Form>
     </Modal>

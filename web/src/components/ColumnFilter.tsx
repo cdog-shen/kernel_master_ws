@@ -1,5 +1,6 @@
 import { Button, Flex, Input, Select } from 'antd';
 import type { FilterDropdownProps } from 'antd/es/table/interface';
+import { useI18n } from '@/i18n/context';
 import {
   operatorOptions,
   readFilter,
@@ -23,6 +24,7 @@ export function ColumnFilter({
   confirm,
   clearFilters,
 }: ColumnFilterProps) {
+  const { t } = useI18n();
   const rule: FilterRule = readFilter(selectedKeys[0]) ?? {
     operator: kind === 'text' ? 'contains' : 'equals',
     value: '',
@@ -34,22 +36,23 @@ export function ColumnFilter({
   const choices =
     kind === 'boolean'
       ? [
-          { label: '启用 / 是', value: 'true' },
-          { label: '停用 / 否', value: 'false' },
+          { label: t('table.enabledOrYes'), value: 'true' },
+          { label: t('table.disabledOrNo'), value: 'false' },
         ]
       : options?.map((option) => ({ label: option.label, value: String(option.value) }));
+  const valueLabel = t('table.filterValue', { label });
   return (
     <Flex vertical gap={8} className="w-64 p-3" onKeyDown={(event) => event.stopPropagation()}>
       <Select<FilterOperator>
-        aria-label={`${label}筛选运算符`}
+        aria-label={t('table.filterOperator', { label })}
         value={rule.operator}
-        options={operatorOptions(kind)}
+        options={operatorOptions(kind, t)}
         onChange={(operator) => update({ operator })}
       />
       {!withoutValue &&
         (choices?.length ? (
           <Select
-            aria-label={`${label}筛选值`}
+            aria-label={valueLabel}
             value={rule.value || undefined}
             allowClear
             options={choices}
@@ -57,7 +60,7 @@ export function ColumnFilter({
           />
         ) : (
           <Input
-            aria-label={`${label}筛选值`}
+            aria-label={valueLabel}
             type={kind === 'number' ? 'number' : 'text'}
             value={rule.value}
             onChange={(event) => update({ value: event.target.value })}
@@ -73,10 +76,10 @@ export function ColumnFilter({
           disabled={!withoutValue && rule.value === ''}
           onClick={apply}
         >
-          应用
+          {t('common.apply')}
         </Button>
         <Button size="small" onClick={() => clearFilters?.({ confirm: true, closeDropdown: true })}>
-          清除
+          {t('common.clear')}
         </Button>
       </Flex>
     </Flex>

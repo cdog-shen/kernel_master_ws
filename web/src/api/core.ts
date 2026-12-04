@@ -1,4 +1,6 @@
 import { appConfig } from '@/app.config';
+import { isMessageKey } from '@/i18n';
+import { LocalizedError, message, type Message } from '@/i18n/error';
 import {
   environmentKey,
   getApiRoot,
@@ -8,13 +10,13 @@ import {
 import { getSession, getSessionRevision, setSession } from './session';
 import { sendRequest } from './transport';
 
-export class ApiError extends Error {
+export class ApiError extends LocalizedError {
   readonly status: number;
   readonly code: string;
   readonly details?: unknown;
 
-  constructor(status: number, code: string, message: string, details?: unknown) {
-    super(message);
+  constructor(status: number, code: string, text: Message | string, details?: unknown) {
+    super(text);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
@@ -79,11 +81,13 @@ async function parseError(
       : body.code === undefined
         ? 'unknown'
         : String(body.code);
-  const message =
-    typeof body.msg === 'string' && body.msg
-      ? body.msg
-      : response.statusText || `请求失败 (HTTP ${response.status})`;
-  throw new ApiError(response.status, code, message, body);
+  const text =
+    __CLASP_DEMO_MODE__ && isMessageKey(body.key) && body.key.startsWith('demo.')
+      ? message(body.key)
+      : typeof body.msg === 'string' && body.msg
+        ? body.msg
+        : response.statusText || message('error.http', { status: String(response.status) });
+  throw new ApiError(response.status, code, text, body);
 }
 
 export async function coreFetch(
@@ -97,7 +101,7 @@ export async function coreFetch(
     throw new ApiError(
       0,
       'endpoint_unconfigured',
-      error instanceof Error ? error.message : '地址未配置',
+      error instanceof LocalizedError ? error.text : message('error.endpoint'),
     );
   }
   const url = new URL(input.url);
@@ -107,7 +111,7 @@ export async function coreFetch(
     url.protocol = targetRoot.protocol;
     url.host = targetRoot.host;
   } else if (!within(url, targetRoot)) {
-    throw new ApiError(0, 'untrusted_endpoint', '拒绝向未配置的服务地址发送认证信息');
+    throw new ApiError(0, 'untrusted_endpoint', message('error.untrustedEndpoint'));
   }
   const publicLogin =
     service === 'watchman' && url.pathname === `${rootPath(targetRoot)}/auth/login`;
@@ -152,7 +156,7 @@ export async function coreFetch(
     } catch (error) {
       if (controller.signal.aborted || (error instanceof Error && error.name === 'AbortError'))
         throw error;
-      throw new ApiError(0, 'network_error', '无法连接到服务，请检查网络与后端地址');
+      throw new ApiError(0, 'network_error', message('error.network'));
     }
     assertContext();
     if (!response.ok) return await parseError(response, publicLogin, assertContext, session?.token);

@@ -11,71 +11,91 @@ import {
   UserOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
+import type { MessageKey, Translate } from '@/i18n';
+
+const sections = {
+  identity: 'nav.identity',
+  subsystems: 'nav.subsystems',
+  business: 'nav.business',
+  settings: 'nav.app',
+} as const satisfies Record<string, MessageKey>;
 
 const entries = [
-  { path: '/control/home', title: '个人信息', icon: <DashboardOutlined />, section: 'identity' },
+  { path: '/control/home', title: 'nav.profile', icon: <DashboardOutlined />, section: 'identity' },
   {
     path: '/control/user_info/user',
-    title: '用户管理',
+    title: 'nav.users',
     icon: <UserOutlined />,
     section: 'identity',
   },
   {
     path: '/control/user_info/group',
-    title: '用户组管理',
+    title: 'nav.groups',
     icon: <TeamOutlined />,
     section: 'identity',
   },
-  { path: '/control/service_ctrl', title: '服务管理', icon: <ApiOutlined />, section: 'identity' },
+  {
+    path: '/control/service_ctrl',
+    title: 'nav.services',
+    icon: <ApiOutlined />,
+    section: 'identity',
+  },
   {
     path: '/control/access_ctrl',
-    title: '权限管理',
+    title: 'nav.access',
     icon: <SafetyOutlined />,
     section: 'identity',
   },
   {
     path: '/control/subsys_ctrl',
-    title: '子系统管理',
+    title: 'nav.subsystemRegistry',
     icon: <IdcardOutlined />,
     section: 'identity',
   },
-  { path: '/subsystem/capi_cfg', title: '云账号', icon: <CloudOutlined />, section: 'subsystems' },
+  {
+    path: '/subsystem/capi_cfg',
+    title: 'nav.cloudAccounts',
+    icon: <CloudOutlined />,
+    section: 'subsystems',
+  },
   {
     path: '/subsystem/jc_commander_cfg',
-    title: '定时任务',
+    title: 'nav.cronJobs',
     icon: <TableOutlined />,
     section: 'subsystems',
   },
   {
     path: '/subsystem/cmdb_cfg',
-    title: 'CMDB 配置',
+    title: 'nav.cmdb',
     icon: <DatabaseOutlined />,
     section: 'subsystems',
   },
   {
     path: '/business/light_house',
-    title: 'LightHouse 实例',
+    title: 'nav.lighthouse',
     icon: <CloudOutlined />,
     section: 'business',
   },
-  { path: '/settings', title: '设置', icon: <SettingOutlined />, section: 'settings' },
-];
-const sections = [
-  { key: 'identity', label: '身份与权限' },
-  { key: 'subsystems', label: '子系统配置' },
-  { key: 'business', label: '业务流程' },
-  { key: 'settings', label: '应用' },
-];
+  { path: '/settings', title: 'nav.settings', icon: <SettingOutlined />, section: 'settings' },
+] as const;
 
-export const menuItems: MenuProps['items'] = sections.map((section) => ({
-  key: section.key,
-  label: section.label,
-  children: entries
-    .filter((entry) => entry.section === section.key)
-    .map((entry) => ({ key: entry.path, label: entry.title, icon: entry.icon })),
-}));
-export const menuSections = sections.map((section) => section.key);
+export const menuSections = Object.keys(sections);
 
-export function routeTitle(path: string): string {
-  return entries.find((entry) => entry.path === path)?.title ?? path;
+export function menuItems(t: Translate): MenuProps['items'] {
+  return Object.entries(sections).map(([key, title]) => ({
+    key,
+    label: t(title),
+    children: entries
+      .filter((entry) => entry.section === key)
+      .map((entry) => ({
+        key: entry.path,
+        label: t(entry.title),
+        icon: entry.icon,
+      })),
+  }));
+}
+
+export function routeTitle(path: string, t: Translate): string {
+  const entry = entries.find((entry) => entry.path === path);
+  return entry ? t(entry.title) : path;
 }

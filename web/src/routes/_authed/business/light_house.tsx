@@ -6,22 +6,26 @@ import type { LighthouseSyncState } from '@/api/lighthouseState';
 import { ResourceTable } from '@/components/ResourceTable';
 import { lighthouseColumns } from '@/components/resources/lighthouseColumns';
 import { useLighthouseSync } from '@/hooks/useLighthouseSync';
+import type { MessageKey } from '@/i18n';
+import { useI18n } from '@/i18n/context';
+import { formatError } from '@/i18n/error';
 
 export const Route = createFileRoute('/_authed/business/light_house')({
   component: LighthousePage,
 });
 
-const LABELS: Record<LighthouseSyncState, string> = {
-  idle: '等待提交',
-  running: '已投递 / 跟踪中',
-  succeeded: '演示任务返回成功',
-  failed: '失败',
-  'tracking-timeout': '跟踪超时',
-  'tracking-error': '结果未确认',
-  'submission-unknown': '提交未确认',
+const LABELS: Record<LighthouseSyncState, MessageKey> = {
+  idle: 'lighthouse.idle',
+  running: 'lighthouse.running',
+  succeeded: 'lighthouse.succeeded',
+  failed: 'lighthouse.failed',
+  'tracking-timeout': 'lighthouse.timeout',
+  'tracking-error': 'lighthouse.trackingError',
+  'submission-unknown': 'lighthouse.submissionUnknown',
 };
 
 function LighthousePage() {
+  const { t } = useI18n();
   const query = useLighthouseInstances();
   const sync = useLighthouseSync();
   const severity =
@@ -32,62 +36,75 @@ function LighthousePage() {
         : sync.isRunning
           ? 'info'
           : 'warning';
+  const actionLabel = sync.isRunning
+    ? 'lighthouse.syncing'
+    : __CLASP_DEMO_MODE__
+      ? 'lighthouse.simulate'
+      : 'lighthouse.cloudSync';
+  const { feedback } = sync;
   return (
     <Flex vertical gap={16}>
       <Alert
         showIcon
         type="info"
-        title={
-          __CLASP_DEMO_MODE__ ? '本地演示：表格与异步接口交互' : '业务 Demo：表格与异步接口交互'
-        }
-        description={
-          __CLASP_DEMO_MODE__
-            ? '当前使用本地样例数据。模拟同步不会访问云端或写入 CMDB。'
-            : '本页用于演示表格、Job-Center 提交/跟踪和接口调用，真实采集及脚本业务仍待重构，不保证实际同步可用。调用按现有任务权限执行；离开页面仅停止跟踪，不会取消后台任务。'
-        }
+        title={t(__CLASP_DEMO_MODE__ ? 'lighthouse.demoTitle' : 'lighthouse.realTitle')}
+        description={t(__CLASP_DEMO_MODE__ ? 'lighthouse.demoNote' : 'lighthouse.realNote')}
       />
-      {sync.feedback && (
+      {feedback && (
         <Alert
           showIcon
           type={severity}
           title={
             <Tag color={severity === 'info' ? 'processing' : severity}>
-              {sync.isRunning && sync.state === 'idle' ? '正在提交' : LABELS[sync.state]}
+              {t(
+                sync.isRunning && sync.state === 'idle'
+                  ? 'lighthouse.submitting'
+                  : LABELS[sync.state],
+              )}
             </Tag>
           }
           description={
             <Flex vertical gap={8}>
-              <Typography.Text>{sync.feedback}</Typography.Text>
-              {sync.taskId && <Typography.Text copyable>任务 ID：{sync.taskId}</Typography.Text>}
-              {sync.stats && (
-                <Typography.Text>
-                  新增 {sync.stats.created} · 更新 {sync.stats.updated} · 合计 {sync.stats.total}
+              <Typography.Text>
+                {t(
+                  feedback.key,
+                  feedback.error
+                    ? { reason: formatError(t, feedback.error, 'error.request') }
+                    : undefined,
+                )}
+              </Typography.Text>
+              {sync.taskId && (
+                <Typography.Text copyable>
+                  {t('lighthouse.taskId', { id: sync.taskId })}
                 </Typography.Text>
+              )}
+              {sync.stats && (
+                <Typography.Text>{t('lighthouse.stats', { ...sync.stats })}</Typography.Text>
               )}
             </Flex>
           }
         />
       )}
       <ResourceTable
-        title="LightHouse 实例（业务 Demo）"
-        columns={lighthouseColumns}
+        title={t('lighthouse.table')}
+        columns={lighthouseColumns(t)}
         rows={query.data ?? []}
         loading={query.isFetching}
         error={query.error}
-        reloadText="重新加载列表"
+        reloadText={t('lighthouse.reload')}
         onReload={() => {
           void query.refetch();
         }}
         toolbar={
           <Popconfirm
-            title={__CLASP_DEMO_MODE__ ? '确认启动模拟同步？' : '确认启动云端同步？'}
-            description={
-              __CLASP_DEMO_MODE__
-                ? '仅模拟任务投递和跟踪，不会访问云端或写入 CMDB。'
-                : '同步会增改 CMDB。若此前提交或跟踪未确认，请先核实后台作业，避免重复或并发执行。'
-            }
-            okText="确认同步"
-            cancelText="取消"
+            title={t(
+              __CLASP_DEMO_MODE__ ? 'lighthouse.confirmSimulation' : 'lighthouse.confirmCloud',
+            )}
+            description={t(
+              __CLASP_DEMO_MODE__ ? 'lighthouse.simulationNote' : 'lighthouse.confirmNote',
+            )}
+            okText={t('lighthouse.confirm')}
+            cancelText={t('common.cancel')}
             disabled={sync.isRunning}
             onConfirm={() => sync.start()}
           >
@@ -96,7 +113,7 @@ function LighthousePage() {
               icon={<SyncOutlined spin={sync.isRunning} />}
               loading={sync.isRunning}
             >
-              {sync.isRunning ? '同步中' : __CLASP_DEMO_MODE__ ? '模拟同步' : '同步云端'}
+              {t(actionLabel)}
             </Button>
           </Popconfirm>
         }

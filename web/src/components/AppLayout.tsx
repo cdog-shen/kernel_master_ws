@@ -25,7 +25,10 @@ import { useState } from 'react';
 import { appConfig } from '@/app.config';
 import { BackendSelect } from '@/components/BackendSelect';
 import { ServerUrlModal } from '@/components/ServerUrlModal';
+import { getEnvironmentName } from '@/api/environment';
 import { useBackend } from '@/hooks/useBackend';
+import { useI18n } from '@/i18n/context';
+import { formatError } from '@/i18n/error';
 import { menuItems, menuSections, routeTitle } from '@/navigation';
 import { useAuth } from '@/providers/AuthProvider';
 import { useTheme } from '@/providers/ThemeProvider';
@@ -34,10 +37,18 @@ import { assetUrl } from '@/utils/assets';
 const { Sider, Header, Content, Footer } = Layout;
 
 export default function AppLayout() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { user, logout, error, refetch } = useAuth();
   const { mode, resolvedMode, setMode } = useTheme();
+  const themeLabel = t(
+    mode === 'light'
+      ? 'settings.themeLight'
+      : mode === 'dark'
+        ? 'settings.themeDark'
+        : 'settings.themeAuto',
+  );
   const backend = useBackend();
   const { token } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
@@ -77,7 +88,7 @@ export default function AppLayout() {
             mode="inline"
             defaultOpenKeys={menuSections}
             selectedKeys={[pathname]}
-            items={menuItems}
+            items={menuItems(t)}
             onClick={({ key }) => {
               void navigate({ to: key });
             }}
@@ -85,10 +96,11 @@ export default function AppLayout() {
           <Button
             className="mb-4 w-full"
             type="text"
+            aria-label={t(collapsed ? 'nav.expand' : 'nav.collapse')}
             icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             onClick={() => setCollapsed(!collapsed)}
           >
-            {!collapsed && '折叠'}
+            {!collapsed && t('nav.collapse')}
           </Button>
         </Flex>
       </Sider>
@@ -101,27 +113,27 @@ export default function AppLayout() {
             <Breadcrumb
               items={[
                 { title: <Link to="/control/home">{appConfig.info.appName}</Link> },
-                { title: routeTitle(pathname) },
+                { title: routeTitle(pathname, t) },
               ]}
             />
             <Flex align="center" gap={16}>
               {__CLASP_DEMO_MODE__ ? (
                 <Tag color="processing" className="!mr-0">
-                  演示模式
+                  {t('auth.demoMode')}
                 </Tag>
               ) : backend.mode === 'select' ? (
                 <BackendSelect />
               ) : (
                 <Tooltip title={backend.current.url}>
                   <Button type="text" icon={<ApiOutlined />} onClick={() => setServerOpen(true)}>
-                    {backend.current.name}
+                    {getEnvironmentName(t)}
                   </Button>
                 </Tooltip>
               )}
-              <Tooltip title={`主题模式:${mode}`}>
+              <Tooltip title={t('settings.themeMode', { mode: themeLabel })}>
                 <Button
                   type="text"
-                  aria-label="切换主题"
+                  aria-label={t('settings.switchTheme')}
                   icon={resolvedMode === 'dark' ? <MoonOutlined /> : <SunOutlined />}
                   onClick={() =>
                     setMode(mode === 'light' ? 'dark' : mode === 'dark' ? 'auto' : 'light')
@@ -135,7 +147,7 @@ export default function AppLayout() {
                     {
                       key: 'logout',
                       icon: <LogoutOutlined />,
-                      label: '登出',
+                      label: t('auth.logout'),
                       onClick: () => {
                         void logout();
                       },
@@ -146,7 +158,7 @@ export default function AppLayout() {
                 <Button
                   type="text"
                   shape="circle"
-                  aria-label="用户菜单"
+                  aria-label={t('auth.userMenu')}
                   aria-haspopup="menu"
                   className="!h-8 !w-8 !p-0"
                 >
@@ -164,9 +176,9 @@ export default function AppLayout() {
               className="mb-4"
               showIcon
               type="error"
-              title="无法读取当前用户资料"
-              description={error.message}
-              action={<Button onClick={refetch}>重试</Button>}
+              title={t('profile.loadFailed')}
+              description={formatError(t, error, 'profile.loadFailed')}
+              action={<Button onClick={refetch}>{t('common.retry')}</Button>}
             />
           )}
           <Outlet />

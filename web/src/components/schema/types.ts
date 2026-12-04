@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Rule } from 'antd/es/form';
 import type { ColumnType } from 'antd/es/table';
+import type { Translate } from '@/i18n';
 import { formatValue } from './render';
 
 /**
@@ -84,13 +85,13 @@ export function toCardFields<T>(columns: ProColumn<T>[]): ProColumn<T>[] {
  * Table 列适配: 无自定义 render 的 password 列强制掩码(恒掩码在五种视图一致),
  * select/radio 列回显 option label。有自定义 render 的列原样保留。
  */
-export function toTableColumns<T>(columns: ProColumn<T>[]): ProColumn<T>[] {
+export function toTableColumns<T>(columns: ProColumn<T>[], t: Translate): ProColumn<T>[] {
   return columns.map((col) => {
     if (col.render) return col;
     if (col.fieldType === 'password' || col.fieldType === 'select' || col.fieldType === 'radio') {
       return {
         ...col,
-        render: (value: unknown, record: T) => formatValue(col, value ?? record[col.dataIndex]),
+        render: (value: unknown, record: T) => formatValue(col, value ?? record[col.dataIndex], t),
       } as ProColumn<T>;
     }
     return col;

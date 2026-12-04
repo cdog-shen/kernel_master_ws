@@ -24,6 +24,7 @@ import {
   subscribeSessionChanges,
 } from '@/api/session';
 import type { CurrentUser, User } from '@/api/types';
+import { message } from '@/i18n/error';
 
 export interface AuthContextValue {
   user: User | null;
@@ -52,7 +53,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     enabled: session !== null,
     retry: false,
     queryFn: ({ signal }) => {
-      if (!session) throw new ApiError(401, 'auth_expired', '会话已失效');
+      if (!session) throw new ApiError(401, 'auth_expired', message('error.sessionExpired'));
       return fetchCurrentUser(session.uid, signal);
     },
   });

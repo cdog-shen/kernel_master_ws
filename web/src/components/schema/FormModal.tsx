@@ -1,6 +1,7 @@
 import { Form, Modal } from 'antd';
 import type { NamePath } from 'antd/es/form/interface';
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '@/i18n/context';
 import { keyValuePairsToObject, objectToKeyValuePairs } from './keyValue';
 import { isSelfManaged, fieldValuePropName, renderField } from './render';
 import { toFormFields, type ProColumn } from './types';
@@ -61,11 +62,12 @@ export function FormModal<T>({
   title,
   columns,
   initialValues,
-  okText = '保存',
+  okText,
   width = 640,
   onCancel,
   onSubmit,
 }: FormModalProps<T>) {
+  const { t } = useI18n();
   const [form] = Form.useForm();
   const [submitting, setSubmitting] = useState(false);
   const fields = toFormFields(columns, mode);
@@ -114,8 +116,8 @@ export function FormModal<T>({
     <Modal
       open={open}
       title={title}
-      okText={okText}
-      cancelText="取消"
+      okText={okText ?? t('common.save')}
+      cancelText={t('common.cancel')}
       width={width}
       confirmLoading={submitting}
       forceRender

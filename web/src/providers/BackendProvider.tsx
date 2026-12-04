@@ -18,6 +18,7 @@ import {
   type BackendProfile,
 } from '@/api/environment';
 import { setSession } from '@/api/session';
+import { LocalizedError, message } from '@/i18n/error';
 
 export interface BackendItem extends BackendProfile {
   temp: boolean;
@@ -96,8 +97,8 @@ export function BackendProvider({ children }: PropsWithChildren) {
 
   const configure = useCallback(
     async (profile: BackendProfile) => {
-      if (__CLASP_DEMO_MODE__) throw new Error('演示模式不连接真实后端');
-      if (!isBackendProfile(profile)) throw new Error('后端环境配置无效');
+      if (__CLASP_DEMO_MODE__) throw new LocalizedError(message('error.demoIsolated'));
+      if (!isBackendProfile(profile)) throw new LocalizedError(message('error.backendInvalid'));
       abortPendingRequests();
       await queryClient.cancelQueries();
       setSession(null);
@@ -109,8 +110,8 @@ export function BackendProvider({ children }: PropsWithChildren) {
   );
 
   const addTempEndpoint = async (profile: BackendProfile) => {
-    if (__CLASP_DEMO_MODE__) throw new Error('演示模式不连接真实后端');
-    if (!isBackendProfile(profile)) throw new Error('后端环境配置无效');
+    if (__CLASP_DEMO_MODE__) throw new LocalizedError(message('error.demoIsolated'));
+    if (!isBackendProfile(profile)) throw new LocalizedError(message('error.backendInvalid'));
     const next = [...temporary.filter((item) => item.id !== profile.id), profile];
     localStorage.setItem(TEMP_KEY, JSON.stringify(next));
     setTemporary(next);
@@ -118,7 +119,7 @@ export function BackendProvider({ children }: PropsWithChildren) {
   };
 
   const removeTempEndpoint = async (id: string) => {
-    if (__CLASP_DEMO_MODE__) throw new Error('演示模式不连接真实后端');
+    if (__CLASP_DEMO_MODE__) throw new LocalizedError(message('error.demoIsolated'));
     if (current.id === id) await configure(getDefaultEnvironment());
     const next = temporary.filter((item) => item.id !== id);
     localStorage.setItem(TEMP_KEY, JSON.stringify(next));
@@ -142,7 +143,7 @@ export function BackendProvider({ children }: PropsWithChildren) {
         selectedName: current.id,
         select: async (id) => {
           const profile = profiles.find((item) => item.id === id);
-          if (!profile) throw new Error('未找到所选环境');
+          if (!profile) throw new LocalizedError(message('error.backendNotFound'));
           await configure(profile);
         },
         configure,

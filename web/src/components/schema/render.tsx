@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Translate } from '@/i18n';
 import { getFieldType } from './registry';
 import type { ProColumn } from './types';
 
@@ -6,10 +7,10 @@ import type { ProColumn } from './types';
  * 值展示的统一出口: DetailDrawer / DeleteModal / BaseCard 共用。
  * password 恒掩码;boolean 显 是/否;对象 JSON 化;空值使用列级 emptyText(默认 "-")。
  */
-export function formatValue<T>(col: ProColumn<T>, value: unknown): ReactNode {
+export function formatValue<T>(col: ProColumn<T>, value: unknown, t: Translate): ReactNode {
   if (col.fieldType === 'password') return value ? '******' : (col.emptyText ?? '-');
   if (value === null || value === undefined || value === '') return col.emptyText ?? '-';
-  if (typeof value === 'boolean') return value ? '是' : '否';
+  if (typeof value === 'boolean') return t(value ? 'common.yes' : 'common.no');
   if (col.fieldType === 'select' || col.fieldType === 'radio') {
     const hit = col.options?.find((o) => o.value === value);
     if (hit) return hit.label;

@@ -49,6 +49,7 @@ export const appConfig = {
     healthCheck: true,
     allowTempEndpoint: true,
   },
+  i18n: { defaultLocale: 'zh-CN' },
   deploy: { basePath: '/' },
   features: { versionCheck: false },
   auth: { logoutTimeoutMs: 3000 },

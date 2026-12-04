@@ -1,3 +1,4 @@
+import { message } from '@/i18n/error';
 import { ApiError } from './core';
 import { watchmanClient } from './client';
 import { getApiRoot } from './environment';
@@ -23,7 +24,7 @@ export async function fetchCurrentUser(uid: number, signal?: AbortSignal) {
     !Array.isArray(profile.uai) ||
     !Array.isArray(profile.usi)
   ) {
-    throw new ApiError(0, 'invalid_response', '用户资料与当前会话不一致');
+    throw new ApiError(0, 'invalid_response', message('error.profileMismatch'));
   }
   return profile;
 }

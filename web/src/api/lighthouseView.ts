@@ -63,13 +63,13 @@ export function normalizeLighthouse(row: LighthouseInstance): LighthouseView {
   const internet = object(full.InternetAccessible);
   return {
     id: row.id,
-    cloud_name: text(row.provider, attach.cloud_name, full.cloud_name) ?? '未提供',
+    cloud_name: text(row.provider, attach.cloud_name, full.cloud_name),
     cloud_account: text(attach.cloud_account, full.cloud_account),
     region: text(attach.region, full.Region, full.region),
-    zone: text(row.zone, full.Zone, attach.zone) ?? '未提供',
-    instance_id: text(row.instance_id, full.InstanceId) ?? '未提供',
-    instance_name: text(row.instance_name, full.InstanceName) ?? '未提供',
-    status: text(row.status, full.InstanceState) ?? '未提供',
+    zone: text(row.zone, full.Zone, attach.zone),
+    instance_id: text(row.instance_id, full.InstanceId),
+    instance_name: text(row.instance_name, full.InstanceName),
+    status: text(row.status, full.InstanceState),
     nip: addresses(row.private_ip, full.PrivateAddresses, attach.nip, full.nip),
     wip: addresses(full.PublicAddresses, attach.wip, full.wip),
     os_type: text(row.platform, full.PlatformType, attach.os_type, full.os_type),

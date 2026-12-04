@@ -1,17 +1,19 @@
+import type { MessageKey, Translate } from '@/i18n';
+
 export type FilterKind = 'text' | 'number' | 'boolean';
 export const FILTER_OPERATORS = {
-  contains: '包含',
-  equals: '等于',
-  notEquals: '不等于',
-  startsWith: '开头为',
-  endsWith: '结尾为',
-  greaterThan: '大于',
-  greaterOrEqual: '大于或等于',
-  lessThan: '小于',
-  lessOrEqual: '小于或等于',
-  isEmpty: '为空',
-  isNotEmpty: '不为空',
-} as const;
+  contains: 'filter.contains',
+  equals: 'filter.equals',
+  notEquals: 'filter.notEquals',
+  startsWith: 'filter.startsWith',
+  endsWith: 'filter.endsWith',
+  greaterThan: 'filter.greaterThan',
+  greaterOrEqual: 'filter.greaterOrEqual',
+  lessThan: 'filter.lessThan',
+  lessOrEqual: 'filter.lessOrEqual',
+  isEmpty: 'filter.isEmpty',
+  isNotEmpty: 'filter.isNotEmpty',
+} as const satisfies Record<string, MessageKey>;
 export type FilterOperator = keyof typeof FILTER_OPERATORS;
 export interface FilterRule {
   operator: FilterOperator;
@@ -60,7 +62,7 @@ export function filterKind(
   return 'text';
 }
 
-export function operatorOptions(kind: FilterKind) {
+export function operatorOptions(kind: FilterKind, t: Translate) {
   const values: FilterOperator[] =
     kind === 'text'
       ? ['contains', 'equals', 'notEquals', 'startsWith', 'endsWith', 'isEmpty', 'isNotEmpty']
@@ -76,7 +78,7 @@ export function operatorOptions(kind: FilterKind) {
             'isNotEmpty',
           ]
         : ['equals', 'notEquals', 'isEmpty', 'isNotEmpty'];
-  return values.map((value) => ({ value, label: FILTER_OPERATORS[value] }));
+  return values.map((value) => ({ value, label: t(FILTER_OPERATORS[value]) }));
 }
 
 export function matchesFilter(actual: unknown, rule: FilterRule | null, kind: FilterKind): boolean {

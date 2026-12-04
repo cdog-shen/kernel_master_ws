@@ -1,4 +1,5 @@
 import { storageKey } from '@/app.config';
+import { LocalizedError, message } from '@/i18n/error';
 import { ENVIRONMENT_EVENT, ENVIRONMENT_STORAGE_KEY, environmentKey } from './environment';
 
 export interface AuthSession {
@@ -64,7 +65,8 @@ function notify(external = false): void {
 }
 
 export function setSession(value: AuthSession | null): void {
-  if (value !== null && !validSession(value)) throw new Error('登录响应中的会话无效');
+  if (value !== null && !validSession(value))
+    throw new LocalizedError(message('error.invalidSession'));
   const revision = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) =>
     part.toString(16),
   ).join('-');

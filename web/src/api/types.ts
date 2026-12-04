@@ -16,13 +16,13 @@ export type JobLog = JobCenter['schemas']['JobLog'];
 
 export interface LighthouseView {
   id: number;
-  cloud_name: string;
+  cloud_name: string | null;
   cloud_account: string | null;
   region: string | null;
-  zone: string;
-  instance_id: string;
-  instance_name: string;
-  status: string;
+  zone: string | null;
+  instance_id: string | null;
+  instance_name: string | null;
+  status: string | null;
   nip: string | null;
   wip: string | null;
   os_type: string | null;

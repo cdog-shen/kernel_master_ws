@@ -7,6 +7,7 @@ import { getDefaultEnvironment, setEnvironment } from '@/api/environment';
 import { setSession } from '@/api/session';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { BackendProvider } from '@/providers/BackendProvider';
+import { I18nProvider } from '@/providers/I18nProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { routeTree } from '@/routeTree.gen';
 
@@ -17,15 +18,17 @@ function renderAt(path: string) {
   });
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <ThemeProvider>
-      <QueryClientProvider client={queryClient}>
-        <BackendProvider>
-          <AuthProvider>
-            <RouterProvider router={router} />
-          </AuthProvider>
-        </BackendProvider>
-      </QueryClientProvider>
-    </ThemeProvider>,
+    <I18nProvider>
+      <ThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <BackendProvider>
+            <AuthProvider>
+              <RouterProvider router={router} />
+            </AuthProvider>
+          </BackendProvider>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </I18nProvider>,
   );
   return router;
 }

@@ -6,6 +6,9 @@ import {
   type ServiceName,
 } from '@/app.config';
 
+import type { Translate } from '@/i18n';
+import { LocalizedError, message } from '@/i18n/error';
+
 export { SERVICE_NAMES };
 export type { BackendProfile, ServiceName };
 
@@ -77,6 +80,14 @@ export function getEnvironment(): BackendProfile {
   return cachedProfile;
 }
 
+export function getEnvironmentName(t: Translate, profile = getEnvironment()): string {
+  return !appConfig.backend.backends.length &&
+    profile.name === DEFAULT_PROFILE.name &&
+    environmentKey(profile) === environmentKey(DEFAULT_PROFILE)
+    ? t('backend.sameOrigin')
+    : profile.name;
+}
+
 export function environmentKey(profile = getEnvironment()): string {
   return JSON.stringify([profile.id, ...SERVICE_NAMES.map((name) => profile.services[name])]);
 }
@@ -87,13 +98,14 @@ export function getEnvironmentRevision(): number {
 
 export function getApiRoot(service: ServiceName): string {
   const root = getEnvironment().services[service];
-  if (!root || !validateApiRoot(root)) throw new Error(`未配置可用的 ${service} API 地址`);
+  if (!root || !validateApiRoot(root))
+    throw new LocalizedError(message('error.serviceEndpoint', { service }));
   return new URL(root, window.location.origin).href.replace(/\/+$/, '');
 }
 
 export function setEnvironment(profile: BackendProfile): void {
-  if (__CLASP_DEMO_MODE__) throw new Error('演示模式不连接真实后端');
-  if (!isBackendProfile(profile)) throw new Error('后端环境配置无效');
+  if (__CLASP_DEMO_MODE__) throw new LocalizedError(message('error.demoIsolated'));
+  if (!isBackendProfile(profile)) throw new LocalizedError(message('error.backendInvalid'));
   localStorage.setItem(ENVIRONMENT_STORAGE_KEY, JSON.stringify(profile));
   cachedRaw = undefined;
   revision += 1;

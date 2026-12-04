@@ -7,6 +7,7 @@ import { getSession } from '@/api/session';
 import DynamicBackground from '@/components/DynamicBackground';
 import { AuthProvider } from '@/providers/AuthProvider';
 import { BackendProvider } from '@/providers/BackendProvider';
+import { I18nProvider } from '@/providers/I18nProvider';
 import { QueryProvider, queryClient } from '@/providers/QueryProvider';
 import { ThemeProvider } from '@/providers/ThemeProvider';
 import { router } from '@/router';
@@ -24,15 +25,17 @@ authEvents.onUnauthorized = () => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider>
-      <QueryProvider>
-        <BackendProvider>
-          <AuthProvider>
-            <DynamicBackground />
-            <RouterProvider router={router} />
-          </AuthProvider>
-        </BackendProvider>
-      </QueryProvider>
-    </ThemeProvider>
+    <I18nProvider>
+      <ThemeProvider>
+        <QueryProvider>
+          <BackendProvider>
+            <AuthProvider>
+              <DynamicBackground />
+              <RouterProvider router={router} />
+            </AuthProvider>
+          </BackendProvider>
+        </QueryProvider>
+      </ThemeProvider>
+    </I18nProvider>
   </StrictMode>,
 );

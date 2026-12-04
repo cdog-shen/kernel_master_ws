@@ -5,6 +5,8 @@ import type { FilterDropdownProps } from 'antd/es/table/interface';
 import { useEffect, useMemo, useState, type Key, type ReactNode } from 'react';
 import { storageKey } from '@/app.config';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
+import { useI18n } from '@/i18n/context';
+import { formatError } from '@/i18n/error';
 import { DetailDrawer, SearchBar, toTableColumns, type ProColumn } from './schema';
 import { formatValue } from './schema/render';
 import { ColumnFilter } from './ColumnFilter';
@@ -35,8 +37,9 @@ export function ResourceTable<T extends { id: string | number }>({
   error,
   onReload,
   toolbar,
-  reloadText = '刷新',
+  reloadText,
 }: ResourceTableProps<T>) {
+  const { t } = useI18n();
   const [filters, setFilters] = useState<Record<string, unknown>>({});
   const [selected, setSelected] = useState<Key[]>([]);
   const [visible, setVisible] = useState(() =>
@@ -73,7 +76,7 @@ export function ResourceTable<T extends { id: string | number }>({
     [rows, filters, columns],
   );
 
-  const tableColumns: ColumnsType<T> = toTableColumns(columns).map((column) => {
+  const tableColumns: ColumnsType<T> = toTableColumns(columns, t).map((column) => {
     const field = column.dataIndex;
     const secret = column.fieldType === 'password';
     const kind = filterKind(column.fieldType, column.options);
@@ -88,8 +91,8 @@ export function ResourceTable<T extends { id: string | number }>({
         ? false
         : (column.sorter ?? ((left: T, right: T) => compareValues(left[field], right[field]))),
       render: secret
-        ? (value: unknown) => formatValue(column, value)
-        : (column.render ?? ((value: unknown) => formatValue(column, value))),
+        ? (value: unknown) => formatValue(column, value, t)
+        : (column.render ?? ((value: unknown) => formatValue(column, value, t))),
       filterDropdown: secret
         ? undefined
         : (props: FilterDropdownProps) => (
@@ -103,12 +106,12 @@ export function ResourceTable<T extends { id: string | number }>({
   });
   tableColumns.push({
     key: '_detail',
-    title: '操作',
+    title: t('table.actions'),
     width: 100,
     fixed: 'right',
     render: (_, row) => (
       <Button size="small" type="link" icon={<EyeOutlined />} onClick={() => setDetailId(row.id)}>
-        详情
+        {t('table.details')}
       </Button>
     ),
   });
@@ -125,9 +128,9 @@ export function ResourceTable<T extends { id: string | number }>({
           <Alert
             showIcon
             type="error"
-            title="数据读取失败"
-            description={error.message}
-            action={<Button onClick={onReload}>重试</Button>}
+            title={t('table.loadFailed')}
+            description={formatError(t, error, 'table.loadFailed')}
+            action={<Button onClick={onReload}>{t('common.retry')}</Button>}
           />
         )}
         <Flex gap={8} justify="space-between" align="start" wrap>
@@ -142,10 +145,12 @@ export function ResourceTable<T extends { id: string | number }>({
           />
           <Flex gap={8} align="center" wrap>
             {toolbar}
-            <Typography.Text type="secondary">已选 {selected.length} 条</Typography.Text>
+            <Typography.Text type="secondary">
+              {t('table.selected', { count: selected.length })}
+            </Typography.Text>
             <Popover
               trigger="click"
-              title="显示列（至少一列）"
+              title={t('table.visibleColumns')}
               content={
                 <Checkbox.Group<Extract<keyof T, string>>
                   className="flex max-h-[60vh] flex-col gap-2 overflow-y-auto pr-2"
@@ -163,10 +168,10 @@ export function ResourceTable<T extends { id: string | number }>({
                 />
               }
             >
-              <Button icon={<SettingOutlined />}>列设置</Button>
+              <Button icon={<SettingOutlined />}>{t('table.columnSettings')}</Button>
             </Popover>
             <Button icon={<ReloadOutlined />} loading={loading} onClick={onReload}>
-              {reloadText}
+              {reloadText ?? t('common.reload')}
             </Button>
           </Flex>
         </Flex>
@@ -187,13 +192,13 @@ export function ResourceTable<T extends { id: string | number }>({
             defaultPageSize: 10,
             pageSizeOptions: [5, 10],
             showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条`,
+            showTotal: (count) => t('table.total', { count }),
           }}
           locale={{
             emptyText: (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={error ? '读取失败，请重试' : '暂无数据'}
+                description={t(error ? 'table.retryNote' : 'table.empty')}
               />
             ),
           }}
@@ -201,7 +206,7 @@ export function ResourceTable<T extends { id: string | number }>({
       </Flex>
       <DetailDrawer
         open={!!detail}
-        title={`${title} · 详情`}
+        title={t('table.detailTitle', { title })}
         record={detail}
         columns={columns}
         onClose={() => setDetailId(null)}

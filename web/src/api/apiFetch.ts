@@ -1,3 +1,4 @@
+import { LocalizedError, message } from '@/i18n/error';
 import { coreFetch } from './core';
 import { getApiRoot, type ServiceName } from './environment';
 
@@ -12,7 +13,7 @@ export interface ApiFetchOptions {
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) {
-    throw new Error('接口路径必须相对服务 API 根');
+    throw new LocalizedError(message('error.relativePath'));
   }
   const service = options.service ?? 'watchman';
   const url = new URL(getApiRoot(service) + path);

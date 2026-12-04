@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/i18n';
 import type { JobLog } from './types';
 
 export type LighthouseSyncState =
@@ -15,7 +16,7 @@ export interface SyncStats {
 }
 export interface LogEvaluation {
   state: 'running' | 'succeeded' | 'failed' | 'tracking-error';
-  message: string;
+  messageKey: MessageKey;
   stats?: SyncStats;
 }
 
@@ -49,23 +50,15 @@ export function trackingExpired(startedAt: number, now: number, timeoutMs: numbe
 
 export function evaluateLighthouseLog(log: JobLog, expectedScript: string): LogEvaluation {
   if (log.script !== expectedScript)
-    return { state: 'tracking-error', message: '任务脚本与本次同步请求不一致，不能确认结果。' };
-  if (log.status === 1) return { state: 'running', message: '任务已投递，等待或正在执行。' };
-  if (log.status === 0)
-    return {
-      state: 'failed',
-      message: '任务执行失败，请依据任务 ID 查看 worker 日志与部分完成情况。',
-    };
-  if (log.status !== 2)
-    return { state: 'tracking-error', message: '无法识别任务状态，不能确认执行结果。' };
+    return { state: 'tracking-error', messageKey: 'lighthouse.scriptMismatch' };
+  if (log.status === 1) return { state: 'running', messageKey: 'lighthouse.jobRunning' };
+  if (log.status === 0) return { state: 'failed', messageKey: 'lighthouse.jobFailed' };
+  if (log.status !== 2) return { state: 'tracking-error', messageKey: 'lighthouse.unknownStatus' };
   let result: unknown;
   try {
     result = JSON.parse(log.result);
   } catch {
-    return {
-      state: 'tracking-error',
-      message: '进程已结束，但业务结果不是有效 JSON，不能确认同步成功。',
-    };
+    return { state: 'tracking-error', messageKey: 'lighthouse.invalidResult' };
   }
   if (
     !result ||
@@ -73,13 +66,12 @@ export function evaluateLighthouseLog(log: JobLog, expectedScript: string): LogE
     !('code' in result) ||
     typeof result.code !== 'number'
   ) {
-    return { state: 'tracking-error', message: '进程已结束，但缺少业务状态码，不能确认同步成功。' };
+    return { state: 'tracking-error', messageKey: 'lighthouse.missingResultCode' };
   }
-  if (result.code !== 200)
-    return { state: 'failed', message: '脚本报告业务失败，请依据任务 ID 查看 worker 日志。' };
+  if (result.code !== 200) return { state: 'failed', messageKey: 'lighthouse.resultFailed' };
   return {
     state: 'succeeded',
-    message: '演示任务已返回成功状态。',
+    messageKey: 'lighthouse.resultSucceeded',
     ...('data' in result && isStats(result.data) ? { stats: result.data } : {}),
   };
 }
