@@ -1,0 +1,195 @@
+openapi: 3.0.3
+info: { title: C.L.A.S.P. Watchman, version: 0.1.0 }
+paths:
+  /auth/login:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, passwd]
+              properties:
+                username: { type: string }
+                passwd: { type: string }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data:
+                    type: object
+                    required: [uid, token, token_type]
+                    properties:
+                      uid: { type: integer }
+                      token: { type: string }
+                      token_type: { type: string }
+  /auth/logout:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string }
+      responses:
+        '200': { description: 已退出 }
+  /auth/me/{id}:
+    get:
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: 当前用户及权限
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { $ref: '#/components/schemas/CurrentUser' }
+  /user:
+    get:
+      responses:
+        '200':
+          description: 用户列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/User' } }
+  /group:
+    get:
+      responses:
+        '200':
+          description: 用户组列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Group' } }
+  /service:
+    get:
+      responses:
+        '200':
+          description: 服务列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Service' } }
+  /access:
+    get:
+      responses:
+        '200':
+          description: 权限列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Access' } }
+  /subsystem:
+    get:
+      responses:
+        '200':
+          description: 子系统列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/Subsystem' } }
+components:
+  schemas:
+    User:
+      type: object
+      required: [id, username, is_enable, full_name, contact, last_login, update_time, auth_source]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        is_enable: { type: boolean }
+        full_name: { type: string }
+        contact: {}
+        last_login: { type: string }
+        update_time: { type: string }
+        auth_source: { type: string }
+    Group:
+      type: object
+      required: [id, group_name, is_enable, update_time, user_ids]
+      properties:
+        id: { type: integer }
+        group_name: { type: string }
+        is_enable: { type: boolean }
+        update_time: { type: string }
+        user_ids: {}
+    Service:
+      type: object
+      required: [id, service_name, nick_name, service_point, is_enable, update_time]
+      properties:
+        id: { type: integer }
+        service_name: { type: string }
+        nick_name: { type: string }
+        service_point: { type: string }
+        is_enable: { type: boolean }
+        update_time: { type: string }
+    Access:
+      type: object
+      required: [id, service_id, group_id, group_access, is_enable, update_time, comment]
+      properties:
+        id: { type: integer }
+        service_id: { type: integer }
+        group_id: { type: integer }
+        group_access: { type: integer }
+        is_enable: { type: boolean }
+        update_time: { type: string }
+        comment: { type: string }
+    Subsystem:
+      type: object
+      required: [id, subsys_name, url, is_enable, relate_service_id, update_time, token]
+      properties:
+        id: { type: integer }
+        subsys_name: { type: string }
+        url: { type: string }
+        is_enable: { type: boolean }
+        relate_service_id: { type: integer }
+        update_time: { type: string }
+        token: { type: string }
+    CurrentUser:
+      type: object
+      required: [ubi, ugi, uai, usi]
+      properties:
+        ubi: { $ref: '#/components/schemas/User' }
+        ugi: { type: array, items: { $ref: '#/components/schemas/Group' } }
+        uai: { type: array, items: { $ref: '#/components/schemas/Access' } }
+        usi: { type: array, items: { $ref: '#/components/schemas/Service' } }

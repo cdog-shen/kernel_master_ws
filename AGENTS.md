@@ -30,6 +30,7 @@ C.L.A.S.P.（Composable Logic Automation with Scriptable Plugins）是一个 Rus
 | `yell` | 通知服务（bark/gotify/mail/teams/teams_hook/webhook） | 9005 | `service/` 编排层 + `infra/` 渠道外呼实现，按渠道组织 |
 
 其他目录：`build/` 统一存放工作区脚本、容器与部署资源，`doc/` 存放规范和 API 文档。
+`web/` 是基于 ReAnt 的 React 19 + Vite 7 + Ant Design 6 Web 前端，独立使用 npm，不属于 Cargo workspace，不交付 Next/MUI 或 Tauri 壳。
 GitHub/Gitea workflow 因平台约束分别保留在 `.github/workflows/` 与 `.gitea/workflows/`。
 
 ## 构建与检查命令
@@ -78,6 +79,27 @@ workspace 级无该 feature，验证时需逐 crate 指定：
 cargo check -p cmdb-diesel-orm --features individual
 cargo check -p cmdb-sqlx-dyn --features individual
 ```
+
+## Web 前端（web/）
+
+从仓库根目录进行离线检查与构建：
+
+```sh
+npm --prefix web run codegen
+npm --prefix web run lint
+npm --prefix web run format:check
+npm --prefix web run test
+npm --prefix web run build
+```
+
+- 沿用 ReAnt 的集中配置、主题、CSS layers、Providers、TanStack 文件路由/Query 和 `ProColumn<T>[]` 视图体系；不迁移旧 MUI 视觉与 Next 运行时。
+- `web/src/app.config.ts` 管理品牌、主题和完整服务地址映射；API 根独立于 SPA 前缀，默认保留 `/km/.../api`。前端使用用户 Bearer JWT 直连子系统，不使用内部 UUID 或旧中枢转发。
+- API 契约以实际 Rust 路由/handler/model 为准，MailMan 响应在统一适配层处理；生成类型不手改，页面使用稳定类型出口与资源 hooks。
+- 会话用单条原子记录及独立代次，查询键隔离代次；响应体读取完成后仍须检查上下文。退出先结束本地会话，服务端退出独立捕获可信目标/凭据并限时尽力完成，不能让迟到结果清理新会话。
+- 沿用并适配框架已有测试，本期不另补业务单测。列表显式定义列，不用首条记录推导；密钥统一掩码。
+- LightHouse 是业务 Demo：真实模式只验表格、交互与接口格式，不要求真实云/MQ/worker/采集脚本跑通。统计字段可选，投递成功不等于任务成功。
+- `npm --prefix web run dev:demo` 是显式开发演示入口，使用内存样例、独立会话和固定虚拟环境；停用真实 API、探活及环境配置。普通开发、构建和预览不启用 Demo，生产包不含样例数据。
+- 当前交付阶段不启动本机预览/模拟服务，不部署、不网络联调、不发布或执行迁移；后续需要运行服务时先取得明确授权。说明见 `web/README.md`。
 
 ## 开发铁律
 

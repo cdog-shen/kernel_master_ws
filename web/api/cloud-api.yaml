@@ -1,0 +1,34 @@
+openapi: 3.0.3
+info: { title: C.L.A.S.P. Cloud API, version: 0.1.0 }
+paths:
+  /account_db/get:
+    post:
+      parameters:
+        - { name: provider, in: query, schema: { type: string } }
+        - { name: nick_name, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 云账号列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/CloudAccount' } }
+components:
+  schemas:
+    CloudAccount:
+      type: object
+      required: [id, provider, nick_name, ak, sk, is_enable, update_time, comment]
+      properties:
+        id: { type: integer }
+        provider: { type: string }
+        nick_name: { type: string }
+        ak: { type: string }
+        sk: { type: string }
+        is_enable: { type: boolean }
+        update_time: { type: string }
+        comment: { type: string }

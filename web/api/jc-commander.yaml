@@ -1,0 +1,118 @@
+openapi: 3.0.3
+info: { title: C.L.A.S.P. Job Center, version: 0.1.0 }
+paths:
+  /cron/get:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string }
+                script: { type: string }
+                is_enable: { type: boolean }
+      responses:
+        '200':
+          description: 定时任务列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/CronJob' } }
+  /script/async:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [script, params]
+              properties:
+                script: { type: string }
+                params: { type: object, additionalProperties: true }
+                comment: { type: string }
+      responses:
+        '200':
+          description: 已投递，返回任务 UUID
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: string }
+  /log/get:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: 任务日志
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/JobLog' } }
+components:
+  schemas:
+    CronJob:
+      type: object
+      required: [id, script, frequency, times, params, comment, is_enable, launch_at, update_time]
+      properties:
+        id: { type: string }
+        script: { type: string }
+        frequency: { type: integer }
+        times: { type: integer }
+        params: {}
+        comment: { type: string }
+        is_enable: { type: boolean }
+        launch_at: { type: string }
+        update_time: { type: string }
+    JobLog:
+      type: object
+      required:
+        [
+          id,
+          script,
+          exec_type,
+          commander,
+          worker,
+          status,
+          params,
+          result,
+          finish_time,
+          update_time,
+          comment,
+        ]
+      properties:
+        id: { type: string }
+        script: { type: string }
+        exec_type: { type: string }
+        commander: { type: string }
+        worker: { type: string }
+        status: { type: integer }
+        params: {}
+        result: { type: string }
+        finish_time: { type: string }
+        update_time: { type: string }
+        comment: { type: string }

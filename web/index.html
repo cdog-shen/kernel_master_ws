@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>C.L.A.S.P.</title>
+    <script>
+      // 防闪烁: 首帧渲染前解析主题。
+      // 注意: 此脚本运行在打包前, 无法 import TS, 只能内联 storage key 字面量。
+      // 该 key 必须等于 appConfig.storageKeyPrefix + '-theme'(见 src/app.config.ts),
+      // src/test/appConfig.test.ts 中有防漂移断言。
+      (function () {
+        var mode = localStorage.getItem('clasp-theme') || 'auto';
+        var dark =
+          mode === 'dark' ||
+          (mode === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+/* 层顺序声明: antd 组件样式在 utilities 之前, Tailwind 工具类才能覆盖组件内建样式(如 margin: 0) */
+@layer theme, base, antd, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
+/* 应用壳锁定视口高度: body 永不滚动, 滚动只发生在内容区/列表内部 */
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+}

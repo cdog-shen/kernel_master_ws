@@ -1,0 +1,12 @@
+logs
+*.log
+npm-debug.log*
+node_modules
+dist
+dist-ssr
+.tanstack/
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

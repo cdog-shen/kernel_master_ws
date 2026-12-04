@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info: { title: C.L.A.S.P. CMDB, version: 0.1.0 }
+paths:
+  /table/query:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [table, query]
+              properties:
+                table: { type: string, enum: [lighthouse] }
+                query:
+                  type: object
+                  properties:
+                    provider: { type: string }
+                    zone: { type: string }
+                    platform: { type: string }
+                    instance_id: { type: string }
+                    instance_name: { type: string }
+      responses:
+        '200':
+          description: LightHouse 实例
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, key, data]
+                properties:
+                  code: { type: integer }
+                  key: { type: string }
+                  data: { type: array, items: { $ref: '#/components/schemas/LighthouseInstance' } }
+components:
+  schemas:
+    LighthouseInstance:
+      type: object
+      required:
+        [
+          id,
+          provider,
+          zone,
+          instance_id,
+          instance_name,
+          platform,
+          status,
+          private_ip,
+          tag,
+          full_info,
+          attach_info,
+          update_at,
+        ]
+      properties:
+        id: { type: integer }
+        provider: { type: string }
+        zone: { type: string }
+        instance_id: { type: string }
+        instance_name: { type: string }
+        platform: { type: string }
+        status: { type: string }
+        private_ip: { type: string }
+        tag: {}
+        full_info: { type: object, additionalProperties: true }
+        attach_info: { type: object, additionalProperties: true }
+        update_at: { type: string }
